@@ -1,0 +1,9 @@
+{
+  "name": "id-sheet",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Keep CSV identifiers as text in Excel and review returned IDs using a stable key.",
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "node build.mjs", "test": "node --test test/data.test.mjs test/cli.test.mjs" }
+}

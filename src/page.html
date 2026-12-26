@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Convert CSV or TSV to text-only XLSX. Preserve leading zeros and long IDs, compare returned values by key, and save an Excel review. All processing is local.">
+<title>ID Sheet · Keep IDs intact in Excel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233f49cd'/%3E%3Cpath d='M10 5V27M21 5V27M4 11H28M4 21H28' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<style>/*APP_STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#424ad5"/><path d="M14 7L10 29M25 7L21 29M6 14H30M5 22H29" stroke="#fff" stroke-width="3.6"/><circle cx="29" cy="7" r="4.1" fill="#ffd563"/></svg>ID Sheet</div>
+ <nav><button id="lang" type="button" class="link">中文</button><a href="https://github.com/weiwwwwww/id-sheet" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
+</header>
+<main>
+ <div class="intro">
+  <div>
+   <h1 id="title"></h1>
+   <p id="subtitle"></p>
+  </div>
+  <div class="mark"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3H17V14H3ZM1 17H19"/><path d="M6 8L9 11L14 6"/></svg><span data-t="local">Runs on this device</span></div>
+ </div>
+ <section class="canvas">
+  <div class="tabs">
+    <div class="switch"><button id="convert" aria-pressed="true" data-t="convert">CSV to Excel</button><button id="compare" aria-pressed="false" data-t="compare">Check returned IDs</button></div>
+    <div class="actions"><button class="link" id="sample" data-t="sample">Example</button><button class="link" id="reset" data-t="clear">Clear</button></div>
+  </div>
+  <div id="sources"></div>
+  <div id="warning" role="alert" hidden></div>
+  <section id="summary" hidden>
+    <div>
+      <h2 id="headline"></h2>
+      <div id="legend"></div>
+    </div>
+    <button class="primary" id="save">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3V16M6 10L12 16L18 10M4 15V20H20V15"/></svg>
+      <span id="saveText">Download XLSX</span>
+    </button>
+  </section>
+  <div class="toolbar" hidden id="toolbar">
+   <label><input type="checkbox" id="showMarked" checked><span id="filtered"></span></label>
+   <span id="range"></span>
+  </div>
+  <div id="preview" tabindex="0" hidden></div>
+  <div id="pages" hidden>
+    <button class="muted" id="prev">←</button>
+    <span id="indicator"></span>
+    <button class="muted" id="next">→</button>
+  </div>
+  <p id="result" role="status"></p>
+ </section>
+ <aside><details>
+   <summary data-t="notes">Formats &amp; limits</summary>
+   <p data-t="literal"></p><p data-t="keys"></p><p data-t="join"></p><p data-t="limit"></p><p data-t="privacy"></p>
+  </details>
+  <a href="https://github.com/weiwwwwww/id-sheet/releases/latest" target="_blank" rel="noreferrer" data-t="offline">Offline version ↗</a>
+ </aside>
+</main>
+<template id="source">
+ <section class="source">
+  <div class="fileline">
+   <div class="about"><div class="fileIcon" aria-hidden="true"><svg viewBox="0 0 29 32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 2H18L25 9V30H4ZM18 2V10H25M9 15H20V25H9ZM9 20H20M14.5 15V25"/></svg></div>
+   <div class="namestack"><div class="rowname"><span class="role"></span><span class="badge"></span></div><strong class="filename" dir="auto"></strong></div></div>
+   <div class="actions"><button type="button" class="muted pasteButton" data-t="paste">Paste</button><button type="button" class="upload" data-t="open">Choose file</button></div>
+   <input type="file" class="file" hidden accept=".csv,.tsv,.txt,text/plain,text/csv,text/tab-separated-values">
+  </div>
+  <div class="pasting" hidden>
+   <textarea rows="5" spellcheck="false" autocomplete="off"></textarea>
+   <div class="actions"><button type="button" class="muted cancel" data-t="cancel">Cancel</button><button class="upload confirm" type="button" data-t="use">Load text</button></div>
+  </div>
+  <div class="settings">
+   <span class="count"></span>
+   <label><span data-t="encoding">Encoding</span><select class="encoding"></select></label>
+   <label><span data-t="delimiter">Separator</span><select class="delimiter"></select></label>
+  </div>
+  <div class="fields" hidden>
+   <label><span data-t="key">Match rows by</span><select class="key"></select></label>
+   <label><span data-t="value">ID to check</span><select class="value"></select></label>
+  </div>
+  <p role="alert" class="problem" hidden></p>
+ </section>
+</template>
+<script>/*APP_SCRIPT*/</script>
+</body>
+</html>
