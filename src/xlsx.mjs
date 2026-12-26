@@ -2,15 +2,15 @@
 // Store-only ZIP output keeps this file usable offline and inspectable.
 const utf8 = new TextEncoder();
 const xmlDecl = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const mainNS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-const pkgNS = 'http://schemas.openxmlformats.org/package/2006';
-const docNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+export const mainNS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+export const pkgNS = 'http://schemas.openxmlformats.org/package/2006';
+export const docNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+export const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
 const table32 = Uint32Array.from({ length:256 }, (_,x) => {
   for (let i=0;i<8;i++) x = x & 1 ? 0xedb88320 ^ (x >>> 1) : x >>> 1;
   return x;
 });
-function crc32(bytes) {
+export function crc32(bytes) {
   let checksum = -1;
   for (const ch of bytes) checksum = table32[(checksum ^ ch) & 255] ^ (checksum >>> 8);
   return (checksum ^ -1) >>> 0;
@@ -143,6 +143,9 @@ ${tags.join('\n')}
 export const outcomes = {
   same: ['Matches','相同'], noKey:['Blank key','空白记录号'], duplicate:['Duplicate key','重复记录号'],
   added:['Only in return','回传新增'], missing:['Missing on return','回传缺少'], emptyValue:['Blank ID','编号为空'],
+  numSource:['Same value, numeric in source','值相同，原表为数字或日期'],
+  numReturn:['Same value, numeric in return','值相同，回传为数字或日期'],
+  numBoth:['Same value, numeric on both sides','值相同，两边为数字或日期'],
   spacing:['Whitespace changed','首尾空白变化'], scientific:['Scientific notation','科学计数法'],
   zeroLost:['Leading zero lost','前导零丢失'], rounded:['Possible precision loss','疑似精度丢失'], changed:['Changed','其他变化']
 };

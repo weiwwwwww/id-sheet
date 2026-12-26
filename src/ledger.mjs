@@ -149,9 +149,16 @@ export function compare(a, b, {keyA, keyB, valueA, valueB}) {
   const totals = {};
   const records = [];
   for (const {key,a:src,b:dst} of [...groups.values(),...blank]) {
-    const status = !key.trim() ? 'noKey'
+    let status = !key.trim() ? 'noKey'
       : src.length > 1 || dst.length > 1 ? 'duplicate'
       : !src.length ? 'added' : !dst.length ? 'missing' : classify(src[0].value,dst[0].value);
+    // Identical stored digits may still be a date, a rounded number, or a
+    // zero-padded display. Keep these in the review, even if the digits match.
+    if (status === 'same') {
+      const left = a.isNumeric?.(src[0].row-1,valueA);
+      const right = b.isNumeric?.(dst[0].row-1,valueB);
+      if (left || right) status = left && right ? 'numBoth' : left ? 'numSource' : 'numReturn';
+    }
     totals[status] = (totals[status] || 0) + 1;
     records.push({key, status, src, dst});
   }
