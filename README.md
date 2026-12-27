@@ -1,10 +1,14 @@
 # ID Sheet
 
-[Open the demo](https://weiwwwwww.github.io/id-sheet/) · [Download one offline HTML file](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html) · [简体中文](README.zh-CN.md)
+[Open the demo](https://weiwwwwww.github.io/id-sheet/) · [See changed digits](https://weiwwwwww.github.io/id-sheet/#en/compare) · [Download one offline HTML file](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html) · [简体中文](README.zh-CN.md)
 
 Keep `000421`, `03-04` and long tracking numbers intact when a CSV reaches Excel. **Check returned IDs** compares XLSX, CSV and TSV files by key, even after the rows move.
 
 ![ID Sheet highlights leading zeros, long numbers and date-like identifiers in the bundled example](assets/preview-en.png)
+
+## Find the change in a long ID
+
+[Open the return check](https://weiwwwwww.github.io/id-sheet/#en/compare). In R-01 the leading zeros disappeared. R-02 still has 18 digits, but the last three went from `957` to `000`. The preview highlights the span between the common start and end of each matched pair. Separate edits inside one value can share one highlight. Highlighting only affects the screen. Copying a cell preserves its original text.
 
 ## Try it with zero setup
 

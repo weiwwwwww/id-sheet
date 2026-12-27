@@ -1,10 +1,14 @@
 # ID Sheet · 编号保真与回传核对
 
-[打开示例](https://weiwwwwww.github.io/id-sheet/) · [下载单文件离线版](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html) · [English](README.md)
+[打开示例](https://weiwwwwww.github.io/id-sheet/#zh) · [查看编号变化](https://weiwwwwww.github.io/id-sheet/#zh/compare) · [下载单文件离线版](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html) · [English](README.md)
 
 把 CSV 转成 Excel，保留编号开头的 0、超过 15 位的数字和 `03-04` 这样的货号。收到回传的 XLSX、CSV 或 TSV，直接按记录号核对。即使对方打乱了行序，也能找出变过的编号。
 
 ![核对示例，展示丢失前导零、疑似精度丢失、缺少记录和新增记录](assets/preview-zh.png)
+
+## 看出 18 位编号哪里变了
+
+[打开回传核对示例](https://weiwwwwww.github.io/id-sheet/#zh/compare)。R-01 丢了开头三个零。R-02 仍是 18 位，但末三位从 `957` 变成了 `000`。预览会标出相同开头和结尾之间的差异段，多处改动可能合并在同一个高亮区。复制编号和下载核对表都保留原文。
 
 ## 先试一遍
 

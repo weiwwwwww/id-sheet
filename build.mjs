@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const get = name => fs.readFileSync(new URL('./src/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n');
-const src = ['ledger.mjs','xlsx.mjs','read-xlsx.mjs','sample.mjs','ui.mjs'].map(f=>
+const src = ['ledger.mjs','xlsx.mjs','read-xlsx.mjs','sample.mjs','highlight.mjs','ui.mjs'].map(f=>
   get(f).replace(/^import .*;$/gm,'').replace(/^export /gm,'')
 ).join('\n');
 const code = "(() => { 'use strict';\n" + src + "\n})();";

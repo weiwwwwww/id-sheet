@@ -128,3 +128,7 @@ summary{font-weight:600}
 .sheet{width:100%;padding:7px}
 .pair{font-size:13px;padding:7px 12px}
 .sheetNote{flex-basis:100%;margin:0;padding:9px 12px;background:#fff6df;color:#70491a;border-radius:7px;font-size:13px;line-height:1.5}
+/* Mark the changed text without injecting separators into copy and paste. */
+.pairs mark{background:#ffe4aa;color:#392500;box-shadow:inset 0 -2px #9c6305;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.pairs mark.now{background:#d8e8ff;color:#0b315f;box-shadow:inset 0 -2px #295ca1}
+@media(forced-colors:active){.pairs mark{outline:1px solid Highlight}}

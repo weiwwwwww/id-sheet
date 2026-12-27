@@ -2,6 +2,7 @@ import { limits, encodings, separators, SheetError, decodeFile, parseTable, scan
 import { workbook, outcomes, columnName, exceptions } from './xlsx.mjs';
 import { openWorkbook } from './read-xlsx.mjs';
 import { original, returnedSample } from './sample.mjs';
+import { changedSpan, initialView } from './highlight.mjs';
 
 const $ = id => document.getElementById(id);
 const element = (tag, text, cls = '') => {
@@ -10,8 +11,9 @@ const element = (tag, text, cls = '') => {
   if (cls) node.className = cls;
   return node;
 };
-let zh = /^zh\b/i.test(navigator.language);
-let checking = false, cursor = 0, state;
+// Read only the chosen demo on startup. Fragment changes never replace an open table.
+let { zh, checking } = initialView(location.hash, navigator.language);
+let cursor = 0, state;
 const size = 8;
 const say = (en,cn) => zh ? cn : en;
 const words = {
@@ -54,7 +56,7 @@ const words = {
   download:['Download XLSX','下载 Excel'],report:['Download review','下载核对表'],
   marked:['Only highlighted rows','只看高亮行'],diff:['Only rows for review','只看待核对行'],
   action:['Every column will be saved as text, including amounts and dates.','全部列都将按文本保存，包括金额和日期。'],
-  how:['Choose a stable key and an ID in both tables. The review includes text copies of both selected tables.','在两张表选定稳定记录号和待核对编号。导出会附上所选两张表的文本副本。'],
+  how:['Match on a stable key. Highlights show the span between the common start and end of two IDs. Both sheets are included as text.','按稳定的记录号对齐。高亮显示两个编号去掉相同开头和结尾后的差异段。导出附上两张表的文本副本。'],
   start:['Choose a file or paste a table with a header.','选择文件，或粘贴带表头的文本。'],
   loadBoth:['Load both tables. Use an unchanged record key to align their rows.','请载入两张表，用未发生变化的记录号对齐。'],
   enter:['Paste a table with a header row','在此粘贴包含表头的数据'],
@@ -262,6 +264,7 @@ function drawGrid() {
   for (const [num,row] of rows.slice(cursor,end)) {
     const tr = body.insertRow();
     tr.insertCell().textContent = String(num);
+    const parts = checking && row[2] && row[4] ? changedSpan(row[3],row[5]) : null;
     row.forEach((v,i)=>{
       const td = tr.insertCell();
       if (checking) {
@@ -273,6 +276,12 @@ function drawGrid() {
       const reasons = checking ? [] : flags(v);
       const mark = checking && !i && v!==t('same');
       const label = element('span',v,reasons.length ? 'highlight' : mark ? 'issue' : '');
+      const part = parts && (i===3 || i===5) ? parts[i===3?0:1] : null;
+      if (part?.changed) {
+        const hit=element('mark',part.changed,i===3?'was':'now');
+        hit.title = i===3 ? say('Original text','原编号的差异段') : say('Returned text','回传编号的差异段');
+        label.replaceChildren(part.before,hit,part.after);
+      }
       if (reasons.length) label.title = reasons.map(t).join(' · ');
       wrap.append(label); td.append(wrap);
     });

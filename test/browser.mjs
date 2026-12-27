@@ -47,6 +47,10 @@ async function run(width,locale) {
   assert.match(await p.innerText('#headline'),/^4/);
   assert.equal(await p.locator('tbody tr').count(),4);
   assert(await p.isVisible('tbody tr:first-child td:nth-child(7)'));
+  assert.deepEqual(await p.locator('table.pairs mark').allTextContents(),['000','957','000']);
+  assert.equal(await p.locator('tbody tr').nth(1).locator('td').nth(4).textContent(),a.rows[2][1]);
+  assert.equal(await p.locator('tbody tr').nth(1).locator('td').nth(6).textContent(),b.rows[1][1]);
+  assert.equal(await p.locator('tbody tr').nth(2).locator('mark').count(),0);
   await layout('review');
   if(zh) await snap('zh');
   await grab(workbook(a,{zh,returned:b,report}));
@@ -109,6 +113,21 @@ async function run(width,locale) {
   }
   await p.click('#sample');
   assert.match(await p.innerText('#headline'),/^4/);
+  await p.goto(pageURL+'?sample#'+(zh?'en':'zh')+'/compare');
+  assert.equal(await p.locator('#compare').getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('html').getAttribute('lang'),zh?'en':'zh-CN');
+  await paste(left,'key,ID\nA,B-大\nB,ABC001\nB,ABC002\nC,<b>literal</b>\nD,001');
+  await paste(right,'key,ID\nC,<b>original</b>\nA,B-小\nB,ABC003\nD,001 ');
+  const highlights=await p.locator('.pairs mark').allTextContents();
+  assert(highlights.includes('大') && highlights.includes('小'));
+  assert(!highlights.some(v=>/ABC|^00[123]$/.test(v)));
+  assert.equal(await p.locator('.pairs b').count(),0);
+  const before=await p.locator('#preview').textContent();
+  await p.evaluate(()=>location.hash='#en');
+  await p.waitForTimeout(40);
+  assert.equal(await p.locator('#preview').textContent(),before);
+  assert.equal(await p.locator('#compare').getAttribute('aria-pressed'),'true');
+  await layout('span');
   assert.deepEqual(errors,[]);
   await ctx.close();
   console.log(channel,locale,width,'passed');
