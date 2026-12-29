@@ -1,8 +1,18 @@
 # ID Sheet · 编号保真与回传核对
 
-[打开示例](https://weiwwwwww.github.io/id-sheet/#zh) · [查看编号变化](https://weiwwwwww.github.io/id-sheet/#zh/compare) · [下载单文件离线版](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html) · [English](README.md)
+[导入前检查一列编号](https://weiwwwwww.github.io/id-sheet/collision/zh/) · [CSV 转文本表](https://weiwwwwww.github.io/id-sheet/#zh) · [查看回传变化](https://weiwwwwww.github.io/id-sheet/#zh/compare) · [English](README.md)
 
 把 CSV 转成 Excel，保留编号开头的 0、超过 15 位的数字和 `03-04` 这样的货号。收到回传的 XLSX、CSV 或 TSV，直接按记录号核对。即使对方打乱了行序，也能找出变过的编号。
+
+## 导入前查出可能变得相同的编号
+
+[打开 7 行示例](https://weiwwwwww.github.io/id-sheet/collision/zh/)。前两行的 `000421` 和 `421` 可能都变成 `421`。第 3、4 行的两个 18 位编号只差末三位，按数值导入后也可能完全相同。第 5、6 行在原表里就一样，单独标为「原值重复」。
+
+复制不带表头的一列，粘贴后点 **检查这一列**。共享屏幕时可点 **隐藏编号**，同时遮住输入和结果。点 **导出行号** 可下载所有需核对行的 CSV，只含粘贴行号、组号和原因标记，不含原编号和模拟值。粘贴的第一行是第 1 行，空行也占行号。
+
+这里只模拟一种[常见的 Excel 数据转换](https://support.microsoft.com/zh-cn/excel/data-import-and-analysis-options-in-excel)。按数字导入时，去掉多余的前导零，第 15 位有效数字之后的位数变成零。不同设置会影响实际结果。每行仅检查 1 到 64 位半角数字，其他格式需人工核实。上限为 5 万行、200 万个 UTF-16 单元。请保留原文件，已经丢失的位数无法从结果推算回来。
+
+可分别保存[单列检查离线页](https://github.com/weiwwwwww/id-sheet/raw/refs/heads/main/docs/collision/zh/index.html)和[表格转换与回传核对离线页](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html)。每个文件都能单独打开。
 
 ![核对示例，展示丢失前导零、疑似精度丢失、缺少记录和新增记录](assets/preview-zh.png)
 
@@ -52,15 +62,20 @@
 命令行读取分隔文本，读取 XLSX 请用网页版。使用带完整 ICU 的 Node.js 20 或更高版本。运行、构建和基础测试不需要安装依赖。
 
 ```sh
+# 用内置示例生成中文页签的工作簿。
 node cli.mjs --sample --zh -o sample.xlsx
+# 模拟一份回传表，按第 1 列对齐并检查第 2 列。
 node cli.mjs --sample --demo-return --key 1 --id 2 --zh -o review.xlsx
+# 将指定编码的逗号分隔文件另存为全列文本表。
 node cli.mjs input.csv --encoding gb18030 --sep comma -o ids.xlsx
+# 对照两张列顺序不同的表格，有差异时返回非零退出码。
 node cli.mjs input.csv --compare reply.tsv --key 1 --id 2 --return-key 3 --return-id 1 --fail-on-change
+# 查看所有支持的命令行选项。
 node cli.mjs --help
 ```
 
 列号从 1 开始。省略 `-o` 只输出不含单元格内容的 JSON 汇总，指定新文件名才会导出，已有文件不会被覆盖。退出码 0 表示成功，1 表示错误，启用 `--fail-on-change` 后发现待核对记录时返回 2。
 
-运行 `node build.mjs` 生成 `docs/index.html`，用 `npm test` 执行基础测试。压缩工作簿用例依赖内置的原始 DEFLATE 解压，建议用 Node 24 运行测试。可选浏览器测试见 [英文说明](README.md#build-and-test)。
+仓库的 `package.json` 设为不发布到 npm，要求 Node.js 20 或更新版本。构建命令 `npm run build` 依次生成原有表格页面 `docs/index.html` 和 `docs/collision/` 下的中英文单列检查页。测试命令 `npm test` 会检查表格读写、回传对齐、命令行、高亮和单列导入风险。压缩工作簿用例使用原始 DEFLATE 解压，建议用 Node 24 跑测试。可选浏览器测试见 [英文说明](README.md#build-and-test)。
 
 反馈问题时，请用几行虚构数据复现，并说明编码、分隔符和预期结果。请勿附上真实订单或个人资料。

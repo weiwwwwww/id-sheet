@@ -1,8 +1,18 @@
 # ID Sheet
 
-[Open the demo](https://weiwwwwww.github.io/id-sheet/) · [See changed digits](https://weiwwwwww.github.io/id-sheet/#en/compare) · [Download one offline HTML file](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html) · [简体中文](README.zh-CN.md)
+[Check one column before import](https://weiwwwwww.github.io/id-sheet/collision/) · [Save CSV as text cells](https://weiwwwwww.github.io/id-sheet/) · [See changed digits](https://weiwwwwww.github.io/id-sheet/#en/compare) · [简体中文](README.zh-CN.md)
 
 Keep `000421`, `03-04` and long tracking numbers intact when a CSV reaches Excel. **Check returned IDs** compares XLSX, CSV and TSV files by key, even after the rows move.
+
+## Which IDs could turn into the same number?
+
+[Try the seven sample rows](https://weiwwwwww.github.io/id-sheet/collision/). Rows 1 and 2 contain `000421` and `421`. Rows 3 and 4 have different 18-digit IDs with the same first 15 digits. Converting those cells to numbers could leave only two distinct values across four rows. The repeated ID on rows 5 and 6 was already the same in the source.
+
+Paste one column without a heading. **Hide IDs** covers the input and output. **Row report** downloads a CSV of all flagged rows with their positions, groups and reason flags. No original or projected IDs are included. Line 1 is the first pasted line. Blank lines count toward row positions.
+
+The preview models one [Excel conversion rule](https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers) by removing leading zeros and replacing digits after the first 15 significant ones with zeros. It handles 1–64 ASCII digits per line, up to 50,000 lines and 2 million UTF-16 units. Check other formats manually. Your import options matter. Keep the source file because a converted number cannot tell you which original it came from.
+
+For offline use, save the [one-column preview HTML](https://github.com/weiwwwwww/id-sheet/raw/refs/heads/main/docs/collision/index.html) or the [table converter and return checker](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html). Each is a separate self-contained page.
 
 ![ID Sheet highlights leading zeros, long numbers and date-like identifiers in the bundled example](assets/preview-en.png)
 
@@ -47,10 +57,15 @@ The browser reads standard, unencrypted Transitional XLSX files. It uses the bro
 The CLI accepts delimited text. Use the browser for XLSX input. Node.js 20+ with full ICU. No install or package dependencies for the CLI, build or core tests.
 
 ```sh
+# 用内置数据生成文本工作簿，不需要真实订单。
 node cli.mjs --sample -o sample.xlsx
+# 用模拟回传表生成核对报告，第 1 列对齐，第 2 列核对。
 node cli.mjs --sample --demo-return --key 1 --id 2 -o review.xlsx
+# 指定源文件编码和分隔符，将编号按纯文本写入。
 node cli.mjs input.csv --encoding gb18030 --sep comma -o ids.xlsx
+# 核对列顺序不同的原表与回传表，有变化时返回非零退出码。
 node cli.mjs input.csv --compare reply.tsv --key 1 --id 2 --return-key 3 --return-id 1 --fail-on-change
+# 查看完整的参数和选项。
 node cli.mjs --help
 ```
 
@@ -66,14 +81,20 @@ Column numbers start at 1. Without `-o`, the CLI prints a JSON summary without c
 ## Build and test
 
 ```sh
-node build.mjs
+# 同时构建原有表格页和两种语言的单列检查页。
+npm run build
+# 运行表格读写、回传核对、命令行和编号合并风险测试。
 npm test
 ```
+
+The package is private to npm. Node 20+ runs the local scripts. The build script runs `node build.mjs` for the table tool and `node collision/build.mjs` for the two one-column HTML files in `docs/collision/`. The test script includes `test/collision.test.mjs`, which also checks row-only reports and exact duplicates.
 
 The build writes `docs/index.html`. Use Node 24 for the compressed workbook tests, which exercise native `DecompressionStream('deflate-raw')`. For optional UI tests, make `playwright-core` available via Node module resolution or the `PW_CORE` environment variable, install the target browser separately and run both commands below with `chrome`, `msedge` or `webkit`. Both suites block external requests and use synthetic inputs.
 
 ```sh
+# 在浏览器中核对分隔文本转换和下载。
 node test/browser.mjs chrome
+# 核对工作表读取及回传对比中的真实文件。
 node test/workbook-browser.mjs chrome
 ```
 

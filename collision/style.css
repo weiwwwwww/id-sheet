@@ -1,0 +1,155 @@
+/* 中文和英文共享同一份页面，语言切换不刷新页面、也不发送编号。 */
+html[lang="zh-CN"] [lang="en"], html[lang="en"] [lang="zh-CN"], [hidden] { display: none !important; }
+:root {
+  --ink: #191e36;
+  --muted: #5d647a;
+  --blue: #453bc3;
+  --violet: #eeedff;
+  --hair: #dfe2ec;
+  --mint: #006558;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--ink);
+  background: #f5f6fa;
+}
+/* 统一可点击区和键盘焦点，任何控件都可在放大字体后使用。 */
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+body { min-width: 280px; }
+a, button { color: var(--blue); font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { cursor: pointer; background: none; border: 0; border-radius: 8px; font: inherit; color: var(--blue); font-size: .89rem; font-weight: 600; min-height: 36px; padding: 3px 9px; }
+button:disabled { opacity: .5; cursor: default; }
+button:not(:disabled):hover { background: var(--violet); }
+button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #1568ca; outline-offset: 3px; }
+section:focus { outline: none; }
+a, button, h1, h2, p, td, th { overflow-wrap: anywhere; }
+/* 居中工作区的上下边界与导航对齐，保留短屏幕下的可用结果区域。 */
+.top, main, footer { width: min(1200px, calc(100% - 72px)); margin-inline: auto; }
+.top, .brand, .nav, .lead, .line, .minor, .filter, .tabs, .mask, .pager, .local, footer { display: flex; align-items: center; }
+.top, .lead, .line, .filter, .minor, .pager, footer { justify-content: space-between; }
+.top { min-height: 76px; border-bottom: 1px solid var(--hair); gap: 10px; }
+.brand { gap: 10px; color: var(--ink); font-size: 1.2rem; font-weight: 750; letter-spacing: -.03em; }
+.brand:hover { text-decoration: none; }
+.nav { gap: 20px; font-size: .89rem; }
+.nav a { color: #454d65; }
+#language { background: white; border: 1px solid var(--hair); padding: 3px 14px; }
+/* 上方标题紧凑，右侧独立显示本地计算提示。 */
+.lead { gap: 18px; margin: 35px 0 28px; }
+h1 { font-size: clamp(1.95rem, 3.35vw, 2.95rem); line-height: 1.23; letter-spacing: -.044em; font-weight: 760; text-wrap: balance; }
+:lang(zh-CN) h1 { letter-spacing: -.035em; }
+.lead p { font-size: 1rem; color: var(--muted); margin-top: 11px; }
+.local { flex: none; gap: 6px; background: #e2f3ee; color: var(--mint); font-size: .84rem; font-weight: 600; padding: 8px 13px; border-radius: 40px; }
+/* 两栏按信息量分配宽度。输入表和结果表并排，手机上顺序堆叠。 */
+.work { display: grid; grid-template-columns: minmax(310px, .87fr) minmax(0, 1.78fr); align-items: start; gap: 20px; }
+.paper { min-width: 0; padding: 25px; border-radius: 18px; background: white; border: 1px solid var(--hair); box-shadow: 0 3px 8px #26214505; }
+h2 { font-size: 1.21rem; font-weight: 710; letter-spacing: -.02em; line-height: 1.35; }
+.line { gap: 12px; min-height: 38px; }
+.sample { padding: 4px 10px; flex: none; font-size: .79rem; font-weight: 600; color: var(--blue); border-radius: 8px; background: var(--violet); }
+.note { color: var(--muted); font-size: .875rem; display: block; margin-top: 7px; line-height: 1.55; }
+.footnote { margin-top: 13px; font-size: .8rem; }
+/* 每行固定行高，滚动时行号栏和文本同向对齐。 */
+.inputbox { display: grid; grid-template-columns: auto 1fr; border: 1px solid #d3d7e6; border-radius: 10px; margin-top: 17px; background: #fcfcff; overflow: hidden; }
+.inputbox:focus-within { box-shadow: 0 0 0 3px #4742ce1f; border-color: var(--blue); }
+#gutter, textarea { font: .95rem/26px var(--mono); height: 218px; padding: 13px 12px; color: var(--ink); margin: 0; font-variant-numeric: tabular-nums; }
+#gutter { white-space: pre; user-select: none; text-align: right; color: #6d748c; border-right: 1px solid #e5e8f1; background: #f2f4fa; overflow: hidden; }
+#covered { grid-column: 1 / -1; display: grid; place-items: center; text-align: center; height: 218px; padding: 18px; color: var(--muted); font-size: .91rem; }
+textarea { min-width: 0; width: 100%; resize: none; border: none; background: transparent; outline: none; white-space: pre; overflow: auto; }
+textarea::placeholder { color: #757c8c; }
+.minor { margin: 4px -8px 10px; }
+.primary { width: 100%; background: var(--blue); color: #fff; font-size: .98rem; min-height: 46px; border-radius: 10px; }
+.primary:not(:disabled):hover { background: #31299c; }
+/* 首要结论突出显示，导出入口在结果失效时禁用。 */
+.outcome { min-height: 467px; }
+#headline { font-size: 1.35rem; }
+#summary { min-height: 1.55em; }
+.export { border: 1px solid #d7d7f5; flex-shrink: 0; padding: 5px 13px; }
+#status { padding: 12px 16px; color: #80340b; background: #fff1de; margin: 15px 0; border-radius: 9px; }
+.filter { gap: 12px; flex-wrap: wrap; margin: 17px 0 13px; }
+.tabs { background: #f0f2f8; border-radius: 10px; padding: 4px; min-width: 0; gap: 3px; }
+.tabs button { padding: 5px 11px; color: var(--muted); font-size: .855rem; min-height: 32px; }
+.tabs [aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px #20213b16; color: var(--blue); }
+.mask { gap: 6px; font-weight: 500; font-size: .84rem; cursor: pointer; color: var(--muted); min-height: 34px; }
+.mask input { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; }
+/* 结果表始终以字符串显示编号，长编号可以折行。颜色之外另有原因文字和组号。 */
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .89rem; }
+th { font-size: .8rem; font-weight: 600; color: var(--muted); text-align: left; padding: 7px 5px; background: #f6f7fb; }
+th:first-child { width: 10%; padding-left: 9px; }
+th:nth-child(2), th:nth-child(3) { width: 28%; }
+td { padding: 11px 5px; border-bottom: 1px solid #eceef4; vertical-align: middle; }
+td:first-child { padding-left: 9px; color: #646b84; font: .84rem var(--mono); }
+td:nth-child(2), td:nth-child(3) { font: .89rem/1.52 var(--mono); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+td:nth-child(3) { color: #414661; }
+td:last-child { font-size: .8rem; color: #41485f; }
+mark { background: #ffebbe; color: #6d3800; border-radius: 3px; }
+.group { font: 700 .8rem var(--mono); background: #eeeaff; color: var(--blue); padding: 3px 6px; border-radius: 5px; margin-right: 7px; display: inline-block; }
+.group.even { color: var(--mint); background: #dff5ef; }
+.pager { font-size: .87rem; color: var(--muted); margin-top: 8px; }
+.advice { margin-top: 17px; padding: 14px 17px; border-radius: 10px; background: #f1f1ff; color: #353071; font-size: .9rem; line-height: 1.64; }
+.advice:empty { display: none; }
+/* 后续操作按导入前后分流，两列不共享输入数据。 */
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 35px 0 30px; }
+.steps > div { padding: 0 8px; }
+.steps h2, #method h2 { font-size: 1.09rem; }
+.steps p, #method p { font-size: .93rem; margin: 8px 0; color: var(--muted); max-width: 75ch; line-height: 1.72; }
+.steps a, #method a { font-size: .91rem; }
+#method { border-top: 1px solid var(--hair); padding: 26px 8px; }
+#method p { max-width: 100ch; }
+footer { border-top: 1px solid var(--hair); padding: 22px 0 35px; gap: 12px; font-size: .85rem; color: var(--muted); }
+/* 中等宽度下缩窄边距，保留左右两组信息。 */
+@media (max-width: 1100px) {
+  /* 在笔记本半屏中减少留白，防止窄列容不下编号。 */
+  .top, main, footer { width: calc(100% - 42px); }
+  .paper { padding: 19px; }
+  .work { gap: 14px; }
+  td:nth-child(2), td:nth-child(3) { font-size: .84rem; }
+}
+/* 平板竖屏和窄窗口改成单栏，保留完整结果。 */
+@media (max-width: 890px) {
+  /* 输入区缩短，检查完成后用户可直接抵达结果。 */
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .lead { align-items: flex-start; flex-direction: column; gap: 12px; margin: 26px 0 20px; }
+  .outcome { min-height: 0; }
+  #gutter, textarea, #covered { height: 208px; }
+  .inputbox { margin-top: 12px; }
+  .steps { grid-template-columns: 1fr; gap: 24px; }
+}
+/* 手机上把编号前后值上下对齐，避免横向滚动和过小字体。 */
+@media (max-width: 620px) {
+  /* 顶栏链接在小屏收敛为语言切换与仓库链接，详细说明仍在下方。 */
+  .top, main, footer { width: calc(100% - 26px); }
+  .top { min-height: 62px; }
+  .brand { font-size: 1.05rem; gap: 6px; }
+  .brand svg { width: 29px; height: 29px; }
+  .nav { gap: 11px; }
+  .nav a:first-child { display: none; }
+  #language { padding: 3px 9px; }
+  .lead { margin-top: 21px; }
+  .lead p { font-size: .92rem; }
+  h1 { font-size: clamp(1.6rem,6.4vw,2.1rem); }
+  h1 wbr { display: block; }
+  .paper { padding: 15px; border-radius: 14px; }
+  .line { flex-wrap: wrap; gap: 7px; }
+  .filter { gap: 5px; }
+  .tabs { flex-wrap: wrap; }
+  .tabs button { font-size: .83rem; padding-inline: 8px; }
+  textarea { font-size: 16px; }
+  #gutter { padding-inline: 8px; }
+  /* 表头仍供辅助技术读取。每行结果通过固定标签标出转换方向。 */
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody, table { display: block; }
+  tr { display: grid; grid-template-columns: 48px minmax(0,1fr); padding: 10px 0; border-top: 1px solid var(--hair); row-gap: 3px; }
+  td { display: block; border: 0; padding: 0; }
+  td:first-child { padding: 2px 0; grid-row: 1 / span 3; }
+  td:nth-child(2), td:nth-child(3) { font-size: .91rem; }
+  td:nth-child(3)::before { content: "→ "; font-weight: bold; color: var(--blue); }
+  td:last-child { margin-top: 3px; }
+  .steps { margin-top: 24px; }
+  footer { flex-wrap: wrap; }
+}
+/* 系统高对比度模式中保留按键、选中态和差异标识边界。 */
+@media (forced-colors: active) {
+  /* 背景色可能被操作系统统一替换，用边线保留意义。 */
+  button, .paper, mark, .group { border: 1px solid ButtonText; }
+  .tabs [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

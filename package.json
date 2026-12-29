@@ -5,5 +5,8 @@
   "type": "module",
   "description": "Check IDs across XLSX, CSV and TSV by key. Save selected tables as text-only Excel.",
   "engines": { "node": ">=20" },
-  "scripts": { "build": "node build.mjs", "test": "node --test test/data.test.mjs test/cli.test.mjs test/reader.test.mjs test/highlight.test.mjs" }
+  "scripts": {
+    "build": "node build.mjs && node collision/build.mjs",
+    "test": "node --test test/data.test.mjs test/cli.test.mjs test/reader.test.mjs test/highlight.test.mjs test/collision.test.mjs"
+  }
 }

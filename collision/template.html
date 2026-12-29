@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="@@LANG@@">
+<head>
+  <!-- 固定编码和设备宽度，页面仅使用随文件嵌入的界面代码和样式。 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-@@STYLEHASH@@'; script-src 'sha256-@@CODEHASH@@'; connect-src 'none'; img-src data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <!-- 为两种语言提供可直接访问的说明和对应入口，页面内切换语言不发送输入。 -->
+  <title>@@TITLE@@</title>
+  <meta name="description" content="@@DESCRIPTION@@">
+  <link rel="canonical" href="@@CANONICAL@@">
+  <link rel="alternate" hreflang="en" href="https://weiwwwwww.github.io/id-sheet/collision/">
+  <link rel="alternate" hreflang="zh-CN" href="https://weiwwwwww.github.io/id-sheet/collision/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://weiwwwwww.github.io/id-sheet/collision/">
+  <meta property="og:title" content="@@TITLE@@">
+  <meta property="og:description" content="@@DESCRIPTION@@">
+  <meta property="og:url" content="@@CANONICAL@@">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234343cd'/%3E%3Cpath d='M13 6L9 26M23 6L19 26M5 12H28M4 20H27' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <style>@@STYLE@@</style>
+</head>
+<body>
+  <!-- 顶部仅有手动导航，无账户、外部字体、统计或用户状态。 -->
+  <header class="top">
+    <a class="brand" id="home" href="https://weiwwwwww.github.io/id-sheet/">
+      <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#4941ce"/><path d="M14 7L10 29M25 7L21 29M6 14H30M5 22H29" stroke="#fff" stroke-width="3.6"/><circle cx="29" cy="7" r="4.1" fill="#ffda74"/></svg>
+      ID Sheet
+    </a>
+    <div class="nav">
+      <a href="#method"><span lang="en">How it works</span><span lang="zh-CN">判断依据</span></a>
+      <button id="language" type="button"><span lang="en">中文</span><span lang="zh-CN">English</span></button>
+      <a href="https://github.com/weiwwwwww/id-sheet" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </div>
+  </header>
+  <main>
+    <!-- 一句说明问题，提供无脚本环境也能理解的具体示例。 -->
+    <section class="lead" aria-labelledby="question">
+      <div>
+        <h1 id="question"><span lang="en">Which IDs could Excel merge?</span><span lang="zh-CN">导入 Excel 后，<wbr>哪些编号会变得一样？</span></h1>
+        <p><span lang="en">Paste one column before import. Find different IDs that could become the same number.</span><span lang="zh-CN">导入前粘贴一列编号，找出哪些不同的原值可能变成同一个数字。</span></p>
+      </div>
+      <div class="local">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+        <span lang="en">Local only · No upload</span><span lang="zh-CN">本机计算，不上传</span>
+      </div>
+    </section>
+    <noscript><p>JavaScript is needed to check a column. Example: 000421 and 421 can both become 421. <span lang="zh-CN">需启用 JavaScript 才能检查。比如 000421 和 421 按数字导入后可能都变成 421。</span></p></noscript>
+    <!-- 输入和结果处于同一屏，初次打开即可对照虚构例子。 -->
+    <div class="work">
+      <section class="paper editor" aria-labelledby="editor-title">
+        <div class="line">
+          <h2 id="editor-title"><span lang="en">Original IDs</span><span lang="zh-CN">原始编号</span></h2>
+          <span id="source" class="sample"></span>
+        </div>
+        <label for="source-text" class="note"><span lang="en">One per line, without a heading. Paste to replace the sample.</span><span lang="zh-CN">每行一个，不带表头。直接粘贴即可替换示例。</span></label>
+        <!-- 禁用拼写检查、自动更正和表单自动完成。编号永远按文本读取。 -->
+        <div class="inputbox">
+          <div aria-hidden="true" id="gutter"></div>
+          <textarea id="source-text" rows="8" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" wrap="off" translate="no" dir="ltr" aria-describedby="hint"></textarea>
+          <!-- 屏幕共享时保留提示，解除隐藏或清空后再编辑。 -->
+          <p id="covered" hidden><span lang="en">IDs hidden. Uncheck “Hide IDs” to edit.</span><span lang="zh-CN">已隐藏原始编号。取消勾选「隐藏编号」即可编辑。</span></p>
+        </div>
+        <div class="minor">
+          <button id="example" type="button"><span lang="en">Load sample</span><span lang="zh-CN">加载示例</span></button>
+          <button id="clear" type="button"><span lang="en">Clear</span><span lang="zh-CN">清空</span></button>
+        </div>
+        <button type="button" id="check" class="primary"><span lang="en">Check this column</span><span lang="zh-CN">检查这一列</span><span aria-hidden="true"> →</span></button>
+        <p id="hint" class="note footnote"><span lang="en">Use redacted data. Up to 50,000 lines. No files, sign-in or stored history.</span><span lang="zh-CN">建议先脱敏。最多 5 万行，无需选文件或登录，页面不保存历史。</span></p>
+      </section>
+      <!-- 结果说明以变化组为主，不把原本就重复的数据算成新合并。 -->
+      <section class="paper outcome" id="result" tabindex="-1" aria-labelledby="headline">
+        <div class="line">
+          <h2 id="headline" aria-live="polite" aria-atomic="true"></h2>
+          <button id="download" type="button" class="export" disabled><span aria-hidden="true">↓ </span><span lang="en">Row report</span><span lang="zh-CN">导出行号</span></button>
+        </div>
+        <p class="note" id="summary"></p>
+        <div id="status" role="alert" hidden></div>
+        <div id="report" hidden>
+          <!-- 筛选和分页统一作用于当前批次，不改变报告中的行号。 -->
+          <div class="filter">
+            <div class="tabs" role="group" aria-label="@@FILTER@@">
+              <button type="button" id="pairs" aria-pressed="true"></button>
+              <button type="button" id="review" aria-pressed="false"></button>
+            </div>
+            <label class="mask"><input type="checkbox" id="mask"><span lang="en">Hide IDs</span><span lang="zh-CN">隐藏编号</span></label>
+          </div>
+          <!-- 行号、数字、原因分列显示。读屏设备可以获取完整列名。 -->
+          <table>
+            <thead><tr>
+              <th scope="col"><span lang="en">Row</span><span lang="zh-CN">行号</span></th>
+              <th scope="col"><span lang="en">Original</span><span lang="zh-CN">原始编号</span></th>
+              <th scope="col"><span lang="en">As a number</span><span lang="zh-CN">模拟数值</span></th>
+              <th scope="col"><span lang="en">Review</span><span lang="zh-CN">核对原因</span></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div id="pager" class="pager" hidden>
+            <button type="button" id="prev"><span lang="en">Previous</span><span lang="zh-CN">上一页</span></button>
+            <span id="position" aria-live="polite"></span>
+            <button type="button" id="next"><span lang="en">Next</span><span lang="zh-CN">下一页</span></button>
+          </div>
+          <p id="csv-note" class="note footnote"><span lang="en">The CSV covers all review rows, including those outside this page. Only row numbers, groups and flags are included. No IDs.</span><span lang="zh-CN">行号表包含全部需核对行，跨页也会导出。只含行号、组号和原因标记，不含编号原文或模拟值。</span></p>
+        </div>
+        <!-- 说明下一步，始终把使用者带回可验证的原始文件。 -->
+        <div class="advice" id="advice"></div>
+      </section>
+    </div>
+    <!-- 清晰的上下游入口，用户可继续用原有的 CSV 转文本工具或回传检查。 -->
+    <section class="steps">
+      <div><h2><span lang="en">Keep IDs as text</span><span lang="zh-CN">还没导入？先把编号保成文本</span></h2>
+        <p><span lang="en">Create a separate Excel workbook with every column stored as text. Keep the original.</span><span lang="zh-CN">另存一份所有列均为文本的 Excel，原文件留着核对。金额和日期也会保留为文本。</span></p>
+        <a id="save-text" href="https://weiwwwwww.github.io/id-sheet/#en" target="_blank" rel="noreferrer"><span lang="en">Convert a CSV or TSV →</span><span lang="zh-CN">把 CSV 或 TSV 转成文本表 →</span></a>
+      </div>
+      <div><h2><span lang="en">Already got a file back?</span><span lang="zh-CN">已收到回传表？按记录号查差异</span></h2>
+        <p><span lang="en">Use a separate unique key present in both sheets. Missing digits cannot be reconstructed from a rounded number.</span><span lang="zh-CN">用两边都没变的唯一记录号来对齐。丢失的尾数无法从改写后的数字推算回来。</span></p>
+        <a id="compare" href="https://weiwwwwww.github.io/id-sheet/#en/compare" target="_blank" rel="noreferrer"><span lang="en">Compare two files →</span><span lang="zh-CN">核对原表和回传表 →</span></a>
+      </div>
+    </section>
+    <!-- 直接说明算法、局限与来源，禁用脚本时仍能读到判断依据。 -->
+    <section id="method">
+      <h2><span lang="en">What does this preview assume?</span><span lang="zh-CN">这个判断适用于什么情况？</span></h2>
+      <p><span lang="en">For a 1–64 digit integer ID, this model removes leading zeros and replaces digits after the first 15 significant digits with zeros. For example, 000421 and 421 both become 421. G1, G2 and so on group different originals with the same projected number. Original repeats are tracked separately.</span><span lang="zh-CN">只模拟一种常见情况。1 到 64 位的纯数字按数值导入时，开头多余的零会被去掉，第 15 位有效数字以后的数字变成零。例如 000421 和 421 都会变成 421。G1、G2 等组号标出不同原值产生的相同结果。原本就重复的编号另标。</span></p>
+      <p><span lang="en">Spaces, dates, signs, scientific notation, non-ASCII digits and longer strings are left for manual review. Empty lines count toward row positions. Your Excel version, settings and import method matter. Scientific notation on screen alone does not prove that digits were lost.</span><span lang="zh-CN">空格、日期、正负号、科学记数法、全角数字和更长的字符串请另行核对。空行保留行号。实际结果取决于软件版本、设置和导入方式。只看到科学记数法，无法证明数字已经丢失。</span></p>
+      <p><span lang="en">The row report uses 1 for yes and 0 for no. Count from the first pasted line, including blank lines. No report is sent anywhere.</span><span lang="zh-CN">行号表中 1 表示符合该项，0 表示未标记。行号从粘贴的首行开始算，中间空行也占一行。报告只下载到本机。</span></p>
+      <a id="reference" href="https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers" target="_blank" rel="noreferrer"><span lang="en">Microsoft guide to keeping long numbers and leading zeros ↗</span><span lang="zh-CN">查看微软对 Excel 数据导入的说明 ↗</span></a>
+    </section>
+  </main>
+  <footer>
+    <span>ID Sheet · <span lang="en">Import preview</span><span lang="zh-CN">导入前检查</span></span>
+    <a href="https://github.com/weiwwwwww/id-sheet/tree/main/collision" target="_blank" rel="noreferrer"><span lang="en">Inspect the source ↗</span><span lang="zh-CN">查看源代码 ↗</span></a>
+  </footer>
+  <!-- 仅执行构建时核过指纹的本地代码，不依赖外部网站、账号或连接。 -->
+  <script>@@CODE@@</script>
+</body>
+</html>

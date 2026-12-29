@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- 固定编码和设备宽度，页面仅使用随文件嵌入的界面代码和样式。 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-TQWBUq827zRSWQv9AO+let/BfF7WrTtxXnpEwFa9bwk='; script-src 'sha256-gmmrMk9hHNm+tcXG+0kFgZ9/YtohObLUFX8HXq9aDHw='; connect-src 'none'; img-src data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <!-- 为两种语言提供可直接访问的说明和对应入口，页面内切换语言不发送输入。 -->
+  <title>Will Excel merge your IDs? Check leading zeros and 15-digit precision · ID Sheet</title>
+  <meta name="description" content="Paste one column to see which distinct IDs could turn into the same number when imported into Excel. Check leading zeros and long digits offline. Export row numbers without IDs.">
+  <link rel="canonical" href="https://weiwwwwww.github.io/id-sheet/collision/">
+  <link rel="alternate" hreflang="en" href="https://weiwwwwww.github.io/id-sheet/collision/">
+  <link rel="alternate" hreflang="zh-CN" href="https://weiwwwwww.github.io/id-sheet/collision/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://weiwwwwww.github.io/id-sheet/collision/">
+  <meta property="og:title" content="Will Excel merge your IDs? Check leading zeros and 15-digit precision · ID Sheet">
+  <meta property="og:description" content="Paste one column to see which distinct IDs could turn into the same number when imported into Excel. Check leading zeros and long digits offline. Export row numbers without IDs.">
+  <meta property="og:url" content="https://weiwwwwww.github.io/id-sheet/collision/">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234343cd'/%3E%3Cpath d='M13 6L9 26M23 6L19 26M5 12H28M4 20H27' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <style>/* 中文和英文共享同一份页面，语言切换不刷新页面、也不发送编号。 */
+html[lang="zh-CN"] [lang="en"], html[lang="en"] [lang="zh-CN"], [hidden] { display: none !important; }
+:root {
+  --ink: #191e36;
+  --muted: #5d647a;
+  --blue: #453bc3;
+  --violet: #eeedff;
+  --hair: #dfe2ec;
+  --mint: #006558;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--ink);
+  background: #f5f6fa;
+}
+/* 统一可点击区和键盘焦点，任何控件都可在放大字体后使用。 */
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+body { min-width: 280px; }
+a, button { color: var(--blue); font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { cursor: pointer; background: none; border: 0; border-radius: 8px; font: inherit; color: var(--blue); font-size: .89rem; font-weight: 600; min-height: 36px; padding: 3px 9px; }
+button:disabled { opacity: .5; cursor: default; }
+button:not(:disabled):hover { background: var(--violet); }
+button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #1568ca; outline-offset: 3px; }
+section:focus { outline: none; }
+a, button, h1, h2, p, td, th { overflow-wrap: anywhere; }
+/* 居中工作区的上下边界与导航对齐，保留短屏幕下的可用结果区域。 */
+.top, main, footer { width: min(1200px, calc(100% - 72px)); margin-inline: auto; }
+.top, .brand, .nav, .lead, .line, .minor, .filter, .tabs, .mask, .pager, .local, footer { display: flex; align-items: center; }
+.top, .lead, .line, .filter, .minor, .pager, footer { justify-content: space-between; }
+.top { min-height: 76px; border-bottom: 1px solid var(--hair); gap: 10px; }
+.brand { gap: 10px; color: var(--ink); font-size: 1.2rem; font-weight: 750; letter-spacing: -.03em; }
+.brand:hover { text-decoration: none; }
+.nav { gap: 20px; font-size: .89rem; }
+.nav a { color: #454d65; }
+#language { background: white; border: 1px solid var(--hair); padding: 3px 14px; }
+/* 上方标题紧凑，右侧独立显示本地计算提示。 */
+.lead { gap: 18px; margin: 35px 0 28px; }
+h1 { font-size: clamp(1.95rem, 3.35vw, 2.95rem); line-height: 1.23; letter-spacing: -.044em; font-weight: 760; text-wrap: balance; }
+:lang(zh-CN) h1 { letter-spacing: -.035em; }
+.lead p { font-size: 1rem; color: var(--muted); margin-top: 11px; }
+.local { flex: none; gap: 6px; background: #e2f3ee; color: var(--mint); font-size: .84rem; font-weight: 600; padding: 8px 13px; border-radius: 40px; }
+/* 两栏按信息量分配宽度。输入表和结果表并排，手机上顺序堆叠。 */
+.work { display: grid; grid-template-columns: minmax(310px, .87fr) minmax(0, 1.78fr); align-items: start; gap: 20px; }
+.paper { min-width: 0; padding: 25px; border-radius: 18px; background: white; border: 1px solid var(--hair); box-shadow: 0 3px 8px #26214505; }
+h2 { font-size: 1.21rem; font-weight: 710; letter-spacing: -.02em; line-height: 1.35; }
+.line { gap: 12px; min-height: 38px; }
+.sample { padding: 4px 10px; flex: none; font-size: .79rem; font-weight: 600; color: var(--blue); border-radius: 8px; background: var(--violet); }
+.note { color: var(--muted); font-size: .875rem; display: block; margin-top: 7px; line-height: 1.55; }
+.footnote { margin-top: 13px; font-size: .8rem; }
+/* 每行固定行高，滚动时行号栏和文本同向对齐。 */
+.inputbox { display: grid; grid-template-columns: auto 1fr; border: 1px solid #d3d7e6; border-radius: 10px; margin-top: 17px; background: #fcfcff; overflow: hidden; }
+.inputbox:focus-within { box-shadow: 0 0 0 3px #4742ce1f; border-color: var(--blue); }
+#gutter, textarea { font: .95rem/26px var(--mono); height: 218px; padding: 13px 12px; color: var(--ink); margin: 0; font-variant-numeric: tabular-nums; }
+#gutter { white-space: pre; user-select: none; text-align: right; color: #6d748c; border-right: 1px solid #e5e8f1; background: #f2f4fa; overflow: hidden; }
+#covered { grid-column: 1 / -1; display: grid; place-items: center; text-align: center; height: 218px; padding: 18px; color: var(--muted); font-size: .91rem; }
+textarea { min-width: 0; width: 100%; resize: none; border: none; background: transparent; outline: none; white-space: pre; overflow: auto; }
+textarea::placeholder { color: #757c8c; }
+.minor { margin: 4px -8px 10px; }
+.primary { width: 100%; background: var(--blue); color: #fff; font-size: .98rem; min-height: 46px; border-radius: 10px; }
+.primary:not(:disabled):hover { background: #31299c; }
+/* 首要结论突出显示，导出入口在结果失效时禁用。 */
+.outcome { min-height: 467px; }
+#headline { font-size: 1.35rem; }
+#summary { min-height: 1.55em; }
+.export { border: 1px solid #d7d7f5; flex-shrink: 0; padding: 5px 13px; }
+#status { padding: 12px 16px; color: #80340b; background: #fff1de; margin: 15px 0; border-radius: 9px; }
+.filter { gap: 12px; flex-wrap: wrap; margin: 17px 0 13px; }
+.tabs { background: #f0f2f8; border-radius: 10px; padding: 4px; min-width: 0; gap: 3px; }
+.tabs button { padding: 5px 11px; color: var(--muted); font-size: .855rem; min-height: 32px; }
+.tabs [aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px #20213b16; color: var(--blue); }
+.mask { gap: 6px; font-weight: 500; font-size: .84rem; cursor: pointer; color: var(--muted); min-height: 34px; }
+.mask input { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; }
+/* 结果表始终以字符串显示编号，长编号可以折行。颜色之外另有原因文字和组号。 */
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .89rem; }
+th { font-size: .8rem; font-weight: 600; color: var(--muted); text-align: left; padding: 7px 5px; background: #f6f7fb; }
+th:first-child { width: 10%; padding-left: 9px; }
+th:nth-child(2), th:nth-child(3) { width: 28%; }
+td { padding: 11px 5px; border-bottom: 1px solid #eceef4; vertical-align: middle; }
+td:first-child { padding-left: 9px; color: #646b84; font: .84rem var(--mono); }
+td:nth-child(2), td:nth-child(3) { font: .89rem/1.52 var(--mono); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+td:nth-child(3) { color: #414661; }
+td:last-child { font-size: .8rem; color: #41485f; }
+mark { background: #ffebbe; color: #6d3800; border-radius: 3px; }
+.group { font: 700 .8rem var(--mono); background: #eeeaff; color: var(--blue); padding: 3px 6px; border-radius: 5px; margin-right: 7px; display: inline-block; }
+.group.even { color: var(--mint); background: #dff5ef; }
+.pager { font-size: .87rem; color: var(--muted); margin-top: 8px; }
+.advice { margin-top: 17px; padding: 14px 17px; border-radius: 10px; background: #f1f1ff; color: #353071; font-size: .9rem; line-height: 1.64; }
+.advice:empty { display: none; }
+/* 后续操作按导入前后分流，两列不共享输入数据。 */
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 35px 0 30px; }
+.steps > div { padding: 0 8px; }
+.steps h2, #method h2 { font-size: 1.09rem; }
+.steps p, #method p { font-size: .93rem; margin: 8px 0; color: var(--muted); max-width: 75ch; line-height: 1.72; }
+.steps a, #method a { font-size: .91rem; }
+#method { border-top: 1px solid var(--hair); padding: 26px 8px; }
+#method p { max-width: 100ch; }
+footer { border-top: 1px solid var(--hair); padding: 22px 0 35px; gap: 12px; font-size: .85rem; color: var(--muted); }
+/* 中等宽度下缩窄边距，保留左右两组信息。 */
+@media (max-width: 1100px) {
+  /* 在笔记本半屏中减少留白，防止窄列容不下编号。 */
+  .top, main, footer { width: calc(100% - 42px); }
+  .paper { padding: 19px; }
+  .work { gap: 14px; }
+  td:nth-child(2), td:nth-child(3) { font-size: .84rem; }
+}
+/* 平板竖屏和窄窗口改成单栏，保留完整结果。 */
+@media (max-width: 890px) {
+  /* 输入区缩短，检查完成后用户可直接抵达结果。 */
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .lead { align-items: flex-start; flex-direction: column; gap: 12px; margin: 26px 0 20px; }
+  .outcome { min-height: 0; }
+  #gutter, textarea, #covered { height: 208px; }
+  .inputbox { margin-top: 12px; }
+  .steps { grid-template-columns: 1fr; gap: 24px; }
+}
+/* 手机上把编号前后值上下对齐，避免横向滚动和过小字体。 */
+@media (max-width: 620px) {
+  /* 顶栏链接在小屏收敛为语言切换与仓库链接，详细说明仍在下方。 */
+  .top, main, footer { width: calc(100% - 26px); }
+  .top { min-height: 62px; }
+  .brand { font-size: 1.05rem; gap: 6px; }
+  .brand svg { width: 29px; height: 29px; }
+  .nav { gap: 11px; }
+  .nav a:first-child { display: none; }
+  #language { padding: 3px 9px; }
+  .lead { margin-top: 21px; }
+  .lead p { font-size: .92rem; }
+  h1 { font-size: clamp(1.6rem,6.4vw,2.1rem); }
+  h1 wbr { display: block; }
+  .paper { padding: 15px; border-radius: 14px; }
+  .line { flex-wrap: wrap; gap: 7px; }
+  .filter { gap: 5px; }
+  .tabs { flex-wrap: wrap; }
+  .tabs button { font-size: .83rem; padding-inline: 8px; }
+  textarea { font-size: 16px; }
+  #gutter { padding-inline: 8px; }
+  /* 表头仍供辅助技术读取。每行结果通过固定标签标出转换方向。 */
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody, table { display: block; }
+  tr { display: grid; grid-template-columns: 48px minmax(0,1fr); padding: 10px 0; border-top: 1px solid var(--hair); row-gap: 3px; }
+  td { display: block; border: 0; padding: 0; }
+  td:first-child { padding: 2px 0; grid-row: 1 / span 3; }
+  td:nth-child(2), td:nth-child(3) { font-size: .91rem; }
+  td:nth-child(3)::before { content: "→ "; font-weight: bold; color: var(--blue); }
+  td:last-child { margin-top: 3px; }
+  .steps { margin-top: 24px; }
+  footer { flex-wrap: wrap; }
+}
+/* 系统高对比度模式中保留按键、选中态和差异标识边界。 */
+@media (forced-colors: active) {
+  /* 背景色可能被操作系统统一替换，用边线保留意义。 */
+  button, .paper, mark, .group { border: 1px solid ButtonText; }
+  .tabs [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+</style>
+</head>
+<body>
+  <!-- 顶部仅有手动导航，无账户、外部字体、统计或用户状态。 -->
+  <header class="top">
+    <a class="brand" id="home" href="https://weiwwwwww.github.io/id-sheet/">
+      <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#4941ce"/><path d="M14 7L10 29M25 7L21 29M6 14H30M5 22H29" stroke="#fff" stroke-width="3.6"/><circle cx="29" cy="7" r="4.1" fill="#ffda74"/></svg>
+      ID Sheet
+    </a>
+    <div class="nav">
+      <a href="#method"><span lang="en">How it works</span><span lang="zh-CN">判断依据</span></a>
+      <button id="language" type="button"><span lang="en">中文</span><span lang="zh-CN">English</span></button>
+      <a href="https://github.com/weiwwwwww/id-sheet" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </div>
+  </header>
+  <main>
+    <!-- 一句说明问题，提供无脚本环境也能理解的具体示例。 -->
+    <section class="lead" aria-labelledby="question">
+      <div>
+        <h1 id="question"><span lang="en">Which IDs could Excel merge?</span><span lang="zh-CN">导入 Excel 后，<wbr>哪些编号会变得一样？</span></h1>
+        <p><span lang="en">Paste one column before import. Find different IDs that could become the same number.</span><span lang="zh-CN">导入前粘贴一列编号，找出哪些不同的原值可能变成同一个数字。</span></p>
+      </div>
+      <div class="local">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+        <span lang="en">Local only · No upload</span><span lang="zh-CN">本机计算，不上传</span>
+      </div>
+    </section>
+    <noscript><p>JavaScript is needed to check a column. Example: 000421 and 421 can both become 421. <span lang="zh-CN">需启用 JavaScript 才能检查。比如 000421 和 421 按数字导入后可能都变成 421。</span></p></noscript>
+    <!-- 输入和结果处于同一屏，初次打开即可对照虚构例子。 -->
+    <div class="work">
+      <section class="paper editor" aria-labelledby="editor-title">
+        <div class="line">
+          <h2 id="editor-title"><span lang="en">Original IDs</span><span lang="zh-CN">原始编号</span></h2>
+          <span id="source" class="sample"></span>
+        </div>
+        <label for="source-text" class="note"><span lang="en">One per line, without a heading. Paste to replace the sample.</span><span lang="zh-CN">每行一个，不带表头。直接粘贴即可替换示例。</span></label>
+        <!-- 禁用拼写检查、自动更正和表单自动完成。编号永远按文本读取。 -->
+        <div class="inputbox">
+          <div aria-hidden="true" id="gutter"></div>
+          <textarea id="source-text" rows="8" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" wrap="off" translate="no" dir="ltr" aria-describedby="hint"></textarea>
+          <!-- 屏幕共享时保留提示，解除隐藏或清空后再编辑。 -->
+          <p id="covered" hidden><span lang="en">IDs hidden. Uncheck “Hide IDs” to edit.</span><span lang="zh-CN">已隐藏原始编号。取消勾选「隐藏编号」即可编辑。</span></p>
+        </div>
+        <div class="minor">
+          <button id="example" type="button"><span lang="en">Load sample</span><span lang="zh-CN">加载示例</span></button>
+          <button id="clear" type="button"><span lang="en">Clear</span><span lang="zh-CN">清空</span></button>
+        </div>
+        <button type="button" id="check" class="primary"><span lang="en">Check this column</span><span lang="zh-CN">检查这一列</span><span aria-hidden="true"> →</span></button>
+        <p id="hint" class="note footnote"><span lang="en">Use redacted data. Up to 50,000 lines. No files, sign-in or stored history.</span><span lang="zh-CN">建议先脱敏。最多 5 万行，无需选文件或登录，页面不保存历史。</span></p>
+      </section>
+      <!-- 结果说明以变化组为主，不把原本就重复的数据算成新合并。 -->
+      <section class="paper outcome" id="result" tabindex="-1" aria-labelledby="headline">
+        <div class="line">
+          <h2 id="headline" aria-live="polite" aria-atomic="true"></h2>
+          <button id="download" type="button" class="export" disabled><span aria-hidden="true">↓ </span><span lang="en">Row report</span><span lang="zh-CN">导出行号</span></button>
+        </div>
+        <p class="note" id="summary"></p>
+        <div id="status" role="alert" hidden></div>
+        <div id="report" hidden>
+          <!-- 筛选和分页统一作用于当前批次，不改变报告中的行号。 -->
+          <div class="filter">
+            <div class="tabs" role="group" aria-label="Show rows">
+              <button type="button" id="pairs" aria-pressed="true"></button>
+              <button type="button" id="review" aria-pressed="false"></button>
+            </div>
+            <label class="mask"><input type="checkbox" id="mask"><span lang="en">Hide IDs</span><span lang="zh-CN">隐藏编号</span></label>
+          </div>
+          <!-- 行号、数字、原因分列显示。读屏设备可以获取完整列名。 -->
+          <table>
+            <thead><tr>
+              <th scope="col"><span lang="en">Row</span><span lang="zh-CN">行号</span></th>
+              <th scope="col"><span lang="en">Original</span><span lang="zh-CN">原始编号</span></th>
+              <th scope="col"><span lang="en">As a number</span><span lang="zh-CN">模拟数值</span></th>
+              <th scope="col"><span lang="en">Review</span><span lang="zh-CN">核对原因</span></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div id="pager" class="pager" hidden>
+            <button type="button" id="prev"><span lang="en">Previous</span><span lang="zh-CN">上一页</span></button>
+            <span id="position" aria-live="polite"></span>
+            <button type="button" id="next"><span lang="en">Next</span><span lang="zh-CN">下一页</span></button>
+          </div>
+          <p id="csv-note" class="note footnote"><span lang="en">The CSV covers all review rows, including those outside this page. Only row numbers, groups and flags are included. No IDs.</span><span lang="zh-CN">行号表包含全部需核对行，跨页也会导出。只含行号、组号和原因标记，不含编号原文或模拟值。</span></p>
+        </div>
+        <!-- 说明下一步，始终把使用者带回可验证的原始文件。 -->
+        <div class="advice" id="advice"></div>
+      </section>
+    </div>
+    <!-- 清晰的上下游入口，用户可继续用原有的 CSV 转文本工具或回传检查。 -->
+    <section class="steps">
+      <div><h2><span lang="en">Keep IDs as text</span><span lang="zh-CN">还没导入？先把编号保成文本</span></h2>
+        <p><span lang="en">Create a separate Excel workbook with every column stored as text. Keep the original.</span><span lang="zh-CN">另存一份所有列均为文本的 Excel，原文件留着核对。金额和日期也会保留为文本。</span></p>
+        <a id="save-text" href="https://weiwwwwww.github.io/id-sheet/#en" target="_blank" rel="noreferrer"><span lang="en">Convert a CSV or TSV →</span><span lang="zh-CN">把 CSV 或 TSV 转成文本表 →</span></a>
+      </div>
+      <div><h2><span lang="en">Already got a file back?</span><span lang="zh-CN">已收到回传表？按记录号查差异</span></h2>
+        <p><span lang="en">Use a separate unique key present in both sheets. Missing digits cannot be reconstructed from a rounded number.</span><span lang="zh-CN">用两边都没变的唯一记录号来对齐。丢失的尾数无法从改写后的数字推算回来。</span></p>
+        <a id="compare" href="https://weiwwwwww.github.io/id-sheet/#en/compare" target="_blank" rel="noreferrer"><span lang="en">Compare two files →</span><span lang="zh-CN">核对原表和回传表 →</span></a>
+      </div>
+    </section>
+    <!-- 直接说明算法、局限与来源，禁用脚本时仍能读到判断依据。 -->
+    <section id="method">
+      <h2><span lang="en">What does this preview assume?</span><span lang="zh-CN">这个判断适用于什么情况？</span></h2>
+      <p><span lang="en">For a 1–64 digit integer ID, this model removes leading zeros and replaces digits after the first 15 significant digits with zeros. For example, 000421 and 421 both become 421. G1, G2 and so on group different originals with the same projected number. Original repeats are tracked separately.</span><span lang="zh-CN">只模拟一种常见情况。1 到 64 位的纯数字按数值导入时，开头多余的零会被去掉，第 15 位有效数字以后的数字变成零。例如 000421 和 421 都会变成 421。G1、G2 等组号标出不同原值产生的相同结果。原本就重复的编号另标。</span></p>
+      <p><span lang="en">Spaces, dates, signs, scientific notation, non-ASCII digits and longer strings are left for manual review. Empty lines count toward row positions. Your Excel version, settings and import method matter. Scientific notation on screen alone does not prove that digits were lost.</span><span lang="zh-CN">空格、日期、正负号、科学记数法、全角数字和更长的字符串请另行核对。空行保留行号。实际结果取决于软件版本、设置和导入方式。只看到科学记数法，无法证明数字已经丢失。</span></p>
+      <p><span lang="en">The row report uses 1 for yes and 0 for no. Count from the first pasted line, including blank lines. No report is sent anywhere.</span><span lang="zh-CN">行号表中 1 表示符合该项，0 表示未标记。行号从粘贴的首行开始算，中间空行也占一行。报告只下载到本机。</span></p>
+      <a id="reference" href="https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers" target="_blank" rel="noreferrer"><span lang="en">Microsoft guide to keeping long numbers and leading zeros ↗</span><span lang="zh-CN">查看微软对 Excel 数据导入的说明 ↗</span></a>
+    </section>
+  </main>
+  <footer>
+    <span>ID Sheet · <span lang="en">Import preview</span><span lang="zh-CN">导入前检查</span></span>
+    <a href="https://github.com/weiwwwwww/id-sheet/tree/main/collision" target="_blank" rel="noreferrer"><span lang="en">Inspect the source ↗</span><span lang="zh-CN">查看源代码 ↗</span></a>
+  </footer>
+  <!-- 仅执行构建时核过指纹的本地代码，不依赖外部网站、账号或连接。 -->
+  <script>// 用独立作用域运行本页逻辑，避免把粘贴的编号留在全局对象中。
+(() => {
+  // 采用严格模式检查未声明变量。
+  'use strict';
+// 页面和测试共用同一组限制，最长 64 位的纯数字标识足以覆盖常见订单、运单和商品编号。
+const bounds = Object.freeze({ rows: 50000, characters: 2000000, digits: 64 });
+
+// 仅对 ASCII 数字建模。返回预计保存的数字和原因，永不把原字符串传给 Number 或浮点运算。
+function project(value) {
+  // 空白、正负号、日期、科学计数法和混合字符无法按本模型确定，保留给人核对。
+  if (typeof value !== 'string' || value.length > bounds.digits || !/^[0-9]+$/.test(value)) return null;
+  // 数值导入会去掉开头多余的零。全零时保留一个零，不允许把它变成空白。
+  const digits = value.replace(/^0+(?=[0-9])/, '');
+  const leading = digits.length < value.length;
+  // 超过前 15 个有效数字的部分用同等位数的零代替，仅模拟这一种常见转换。
+  const converted = digits.slice(0, 15).padEnd(digits.length, '0');
+  // 只有原尾数确实发生变化才标记为改写。末尾本来是零的长编号仍需提示用户按文本导入。
+  return { converted, leading, tail: converted !== digits, long: digits.length > 15 };
+}
+
+// 按物理行编号，先归类每一项，再找出由不同原值组成同一结果的组，保留输入顺序。
+function analyze(input) {
+  // 数量超限时整批拒绝，不用截断后的部分数据提供误导性结论。
+  if (typeof input !== 'string' || input.length > bounds.characters) throw new RangeError('characters');
+  // 兼容常见换行格式和导出文本最前面的 BOM，空行计入行号，但不参与配对。
+  const text = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  // 多取两个位置才能区分刚好达到行数上限且以换行结尾的情况，以及后面还有内容的输入。
+  const lines = text === '' ? [] : text.split('\n', bounds.rows + 2);
+  // 忽略复制一列时多出的最后一个换行符，保留中间所有真实的空行。
+  if (lines.at(-1) === '') lines.pop();
+  // 每次最多五万行，避免超长输入阻塞界面。
+  if (lines.length > bounds.rows) throw new RangeError('rows');
+  // 出现制表符时要求只选一列，避免整张表都被当成不支持的混合字符串。
+  if (text.includes('\t')) throw new RangeError('columns');
+
+  // 两张映射表分别统计完全相同的原文与按模拟结果产生的分组，防止混淆两种重复。
+  const frequency = new Map();
+  const buckets = new Map();
+  const entries = [];
+  const stats = { lines: lines.length, blanks: 0, skipped: 0, numeric: 0, changed: 0,
+    groups: 0, collisions: 0, duplicates: 0, long: 0, leading: 0, tail: 0 };
+  // 空行和不支持的内容仍然保留原始位置，不把非数字内容写入结果及报告。
+  for (let i = 0; i < lines.length; i += 1) {
+    // 用表格中的自然行号，首行编号为 1。
+    const raw = lines[i];
+    if (!raw) {
+      // 空行不表示编号 0。
+      stats.blanks += 1;
+      continue;
+    }
+    // 无法建模时只保存行号，避免公式或特殊文本进入导出的核对单。
+    const projected = project(raw);
+    if (projected === null) {
+      // 同时记录一条可操作的“手动核对”提示。
+      entries.push({ row: i + 1, skipped: true });
+      stats.skipped += 1;
+      continue;
+    }
+    // 每项数字原文只计一次，统计预计变化、长数字、前导零与尾数改写各自的行数。
+    const item = { row: i + 1, raw, ...projected, group: 0, duplicate: false, skipped: false };
+    entries.push(item);
+    stats.numeric += 1;
+    stats.changed += Number(raw !== item.converted);
+    stats.long += Number(item.long);
+    stats.leading += Number(item.leading);
+    stats.tail += Number(item.tail);
+    frequency.set(raw, (frequency.get(raw) || 0) + 1);
+    // 给每个预计结果存下第一条原文及成员。再次看到不同原文时，才确认存在合并风险。
+    let bucket = buckets.get(item.converted);
+    if (!bucket) {
+      // 按首次出现顺序保存，便于把报告与原表对齐。
+      bucket = { first: raw, different: false, rows: [] };
+      buckets.set(item.converted, bucket);
+    }
+    // 使用完整原始字符串比较，首位或末位有差异都不会丢失。
+    if (bucket.first !== raw) bucket.different = true;
+    bucket.rows.push(item);
+  }
+
+  // 不能只标出被改写的行。原样不变却与别人的编号相同的那一行同样需要核对。
+  const groups = [];
+  for (const bucket of buckets.values()) {
+    // 相同原文的重复记录单独统计，不能伪报为导入造成的碰撞。
+    if (!bucket.different) continue;
+    stats.groups += 1;
+    stats.collisions += bucket.rows.length;
+    groups.push(bucket.rows);
+    // 最终在全部成员上标出一个可引用的组号。
+    for (const item of bucket.rows) item.group = stats.groups;
+  }
+  // 记录本来就重复的数字编号，同一行可以既有重复也处于碰撞组。
+  for (const item of entries) {
+    // 不对手工核对项做原文比较。
+    if (!item.skipped && frequency.get(item.raw) > 1) {
+      // 这里统计涉及的行数，包括首次出现的那行。
+      item.duplicate = true;
+      stats.duplicates += 1;
+    }
+  }
+  // 需要复核的项目包括风险组、预计变化、原有重复、超长和无法建模的行。
+  const review = entries.filter(item => item.skipped || item.group || item.duplicate || item.leading || item.long);
+  return { entries, groups, review, stats };
+}
+
+// 生成可安全交接的行号报告。内容仅由本模块生成的行号、组号和固定中文或英文标记组成。
+function makeReport(analysis, zh) {
+  // 列名来自固定字典，不把任何原编号、预计值、跳过的文本或公式复制进下载文件。
+  const headings = zh
+    ? ['粘贴行号', '合并风险组', '去前导零', '尾数改变', '超过15位有效数字', '原编号重复', '需人工检查']
+    : ['Pasted row', 'Collision group', 'Leading zeros removed', 'Tail changed', 'Over 15 significant digits', 'Original repeated', 'Not modeled'];
+  const report = [headings.join(',')];
+  // 只允许正整数行号和组号以及固定的布尔值，保留原来的行序。
+  for (const item of analysis.review) {
+    // 即使被错误传入自造对象也不写入原始输入。
+    if (!Number.isSafeInteger(item.row) || item.row < 1 || item.row > bounds.rows) throw new RangeError('row');
+    const group = Number.isSafeInteger(item.group) && item.group > 0 && item.group <= bounds.rows ? 'G' + item.group : '';
+    const flags = [item.leading, item.tail, item.long, item.duplicate, item.skipped].map(Boolean).map(Number);
+    report.push([item.row, group, ...flags].join(','));
+  }
+  // 带 UTF-8 标记、逗号及 Windows 换行，方便用 Excel 打开中文表头。
+  return '\uFEFF' + report.join('\r\n') + '\r\n';
+}
+
+// 浏览器模板和 Node 测试引用同一个纯函数模块，构建器会移除本地导入行并把模块内联到单个文件。
+
+// 示例有两组不同编号、一组原有重复和一个待人工核对的货号，全是演示用文本。
+const sample = '000421\n421\n908117205443691957\n908117205443691214\n775021\n775021\nWH-07A';
+const el = id => document.getElementById(id);
+const input = el('source-text');
+const size = 12;
+let zh = document.documentElement.lang === 'zh-CN';
+let data = null;
+let mode = 'pairs';
+let cursor = 0;
+let failure = '';
+let demo = true;
+
+// 本机切换语言，不导航或改写 URL，以免把用户内容带到另一页。
+function tr(en, cn) {
+  // 由当前界面语言决定显示文本，不修改编号。
+  return zh ? cn : en;
+}
+
+// 更新浏览器标题与明确的帮助链接，不把用户数据放在链接、标题或参数中。
+function language() {
+  // 静态文档的原语言和浏览器标题保持一致。
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  document.title = tr('Will Excel merge your IDs? Check leading zeros and 15-digit precision · ID Sheet', 'Excel 编号导入前检查 · 前导零与 15 位精度会让哪些编号相同？');
+  input.placeholder = tr('Paste one column here', '在这里粘贴一列编号');
+  el('home').href = el('save-text').href = 'https://weiwwwwww.github.io/id-sheet/' + tr('#en', '#zh');
+  el('compare').href = el('save-text').href + '/compare';
+  el('reference').href = tr('https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers', 'https://support.microsoft.com/zh-cn/excel/data-import-and-analysis-options-in-excel');
+  document.querySelector('.tabs').setAttribute('aria-label', tr('Show rows', '筛选行'));
+}
+
+// 没有使用粘贴板接口。编号栏只根据当前输入内容的换行数量同步滚动。
+function numbers() {
+  // 最多给五万行生成行号，超限由检查按钮明确报错。
+  const value = input.value;
+  const count = Math.min(bounds.rows, value.split('\n', bounds.rows + 1).length);
+  const gutter = el('gutter');
+  gutter.textContent = Array.from({ length: Math.max(1, count) }, (_, i) => String(i + 1)).join('\n');
+  gutter.scrollTop = input.scrollTop;
+}
+
+// 选择隐藏编号后，输入框和结果中的原文及模拟值会一并隐藏，保护屏幕共享场景。
+function privacy() {
+  // 隐藏后原文只保留在本页内存，清空时再彻底丢弃。
+  const masked = el('mask').checked && Boolean(data?.review.length);
+  input.hidden = masked;
+  el('gutter').hidden = masked;
+  el('covered').hidden = !masked;
+}
+
+// 用准确的错误建议代替部分结果，避免用户误以为超限部分检查完毕。
+function explainError(code) {
+  // 多列表格需要先选择真正的编号列。
+  if (code === 'columns') return tr('Tabs found. Paste just the ID column, without a heading.', '发现制表符。请只复制编号所在的一列，去掉表头后再检查。');
+  // 行数超限无法保证跨批次重复均能发现，提醒用户区分批次范围。
+  if (code === 'rows') return tr('Over 50,000 lines. Check a smaller selection. Separate batches cannot detect overlaps between them.', '超过 5 万行，请缩小范围。不同批次之间的相同结果无法互相发现。');
+  // 总字符数上限按 JavaScript 的文本单元计数。
+  if (code === 'characters') return tr('Over 2,000,000 text units. Reduce this selection before checking.', '文本超过 200 万个 UTF-16 单元，请缩小范围后再检查。');
+  // 空白输入与其他错误分别处理，不将没有数据的状态误报为安全。
+  if (code === 'empty') return tr('Paste at least one non-empty line or use the sample.', '请至少粘贴一行非空内容，或先加载示例。');
+  return tr('This check could not finish. Clear the input and try a smaller selection.', '这次没有完成检查。请清空后用更小的一段重试。');
+}
+
+// 一个物理行的核对原因可以同时有好几种，显示变化和原有重复各自的意义。
+function reason(row) {
+  // 跳过项不能推断具体原因或原数据。
+  if (row.skipped) return tr('Check manually', '人工核对');
+  const text = [];
+  // 开头的零、变化的尾数分别注明。
+  if (row.leading) text.push(tr('Leading zeros', '去前导零'));
+  // 只能在预计尾数和原文不同时提示尾数改动。
+  if (row.tail) text.push(tr('Tail changed', '尾数改变'));
+  // 超长但尾部本来全是零时，只告知长度风险。
+  if (row.long && !row.tail) text.push(tr('Over 15 digits', '超过 15 位'));
+  // 原来就有重复的记录也要让用户看见。
+  if (row.duplicate) text.push(tr('Repeated', '原值重复'));
+  return text.join(' · ') || tr('Unchanged', '原值未变');
+}
+
+// 分段创建原文与模拟数字的高亮，避免把未验证的 HTML 插入页面。
+function showDigits(cell, item, original) {
+  // 隐藏模式不把编号放进表格节点。无法建模的内容一律用短横线。
+  if (item.skipped || el('mask').checked) {
+    // 隐藏后不透露编号长度或原始字符。
+    cell.textContent = item.skipped ? '—' : '••••';
+    return;
+  }
+  // 标明多少位前导零会消失，以及第 15 个有效数字之后将被清零的范围。
+  const value = original ? item.raw : item.converted;
+  const from = original ? item.raw.length - item.converted.length : 0;
+  const cut = item.tail ? from + 15 : value.length;
+  if (from > 0) {
+    // 仅原表列需要显示将消失的零。
+    const mark = document.createElement('mark');
+    mark.textContent = value.slice(0, from);
+    cell.append(mark);
+  }
+  // 这部分数字在模型中保持不变。
+  cell.append(document.createTextNode(value.slice(from, cut)));
+  if (cut < value.length) {
+    // 模拟值与原文在同一段上标亮，方便对位比较。
+    const mark = document.createElement('mark');
+    mark.textContent = value.slice(cut);
+    cell.append(mark);
+  }
+}
+
+// 一次仅绘制十二行。相同组的记录相邻展示，同时保留每一行在原输入中的行号。
+function renderRows() {
+  // 每次先丢弃上一批次的显示内容，包括原文，避免残留过期信息。
+  const rows = el('rows');
+  rows.replaceChildren();
+  // 数据过期时不再画出上一批输入结果。
+  if (!data) return;
+  // 选择按组查看或按物理行查看，切换条件不会影响完整 CSV。
+  const source = mode === 'pairs' ? data.pairs : data.review;
+  const end = Math.min(cursor + size, source.length);
+  for (const item of source.slice(cursor, end)) {
+    // 每个项目独立建行，不复用上一页上的文本。
+    const row = rows.insertRow();
+    row.insertCell().textContent = String(item.row);
+    showDigits(row.insertCell(), item, true);
+    showDigits(row.insertCell(), item, false);
+    const note = row.insertCell();
+    // 只有确有碰撞的行才有组号。
+    if (item.group) {
+      // 组号是文字标签，弱视读者无需依赖颜色识别。
+      const badge = document.createElement('span');
+      badge.className = 'group' + (item.group % 2 === 0 ? ' even' : '');
+      badge.textContent = 'G' + item.group;
+      note.append(badge);
+    }
+    note.append(document.createTextNode(reason(item)));
+  }
+  // 更新筛选提示和分页边界，不允许负页码或空页。
+  el('pairs').setAttribute('aria-pressed', String(mode === 'pairs'));
+  el('review').setAttribute('aria-pressed', String(mode === 'review'));
+  el('pairs').disabled = data.pairs.length === 0;
+  el('pager').hidden = source.length <= size;
+  el('position').textContent = (cursor + 1) + '–' + end + ' / ' + source.length;
+  el('prev').disabled = cursor === 0;
+  el('next').disabled = end >= source.length;
+}
+
+// 分开说明合并、单独变化和未模拟项，绝不把“未发现合并”等同于“导入无损”。
+function summary() {
+  // 动态显示虚构示例和真实输入的区别。
+  el('source').textContent = demo ? tr('Sample', '虚构示例') : tr('Your column', '自填数据');
+  el('source').hidden = !input.value;
+  // 有用户输入时，示例按钮需要先清空才能恢复。示例态提供直接改用自己的编号入口。
+  el('example').disabled = !demo && !!input.value;
+  el('example').textContent = demo ? tr('Use my IDs', '改用我的编号') : tr('Load sample', '加载示例');
+  el('clear').disabled = !input.value && !failure;
+  el('report').hidden = !data?.review.length;
+  el('download').disabled = !data?.review.length;
+  el('status').hidden = !failure;
+  el('status').textContent = failure ? explainError(failure) : '';
+  privacy();
+  renderRows();
+  // 输入更改后不得继续下载之前的结果。
+  if (!data) {
+    // 清楚指出尚未检查或本次被拒绝，隐藏旧数字和建议。
+    el('headline').textContent = failure ? tr('Check paused', '本次未检查') : tr('Ready to check', '等待检查');
+    el('summary').textContent = tr('Use the button after pasting one column.', '粘贴好一列后点「检查这一列」。');
+    el('advice').textContent = tr('For example, 000421 and 421 may both become 421 if stored as numbers. Clear your input to reload the sample.', '例如 000421 和 421 按数值保存后都可能成为 421。清空后可重新加载示例。');
+    return;
+  }
+  // 主要数字以组为单位，受影响行数单独显示。
+  const s = data.stats;
+  const count = tr(s.groups + (s.groups === 1 ? ' potential collision' : ' potential collisions'), s.groups + ' 组合并风险');
+  el('headline').textContent = s.numeric ? count : tr('No numeric IDs modeled', '没有可模拟的纯数字编号');
+  el('summary').textContent = tr(
+    s.numeric + ' numeric · ' + s.changed + ' would change · ' + s.duplicates + ' repeated rows · ' + s.skipped + ' to check manually',
+    s.numeric + ' 行纯数字 · ' + s.changed + ' 行可能改变 · ' + s.duplicates + ' 行原值重复 · ' + s.skipped + ' 行需人工核对');
+  el('pairs').textContent = tr('In groups · ' + s.collisions, '涉及 ' + s.collisions + ' 行');
+  el('review').textContent = tr('All flagged · ' + data.review.length, '需核对 ' + data.review.length + ' 行');
+  // 根据风险类型给一条有针对性的下一步，不尝试修复丢失的尾数。
+  let tip = tr('No change predicted for these digit strings. Still store identifiers as text.', '这些数字在当前模型下没有变化。标识符仍建议按文本保存。');
+  // 同时存在不同风险时，优先告知真正存在的合并问题。
+  if (s.groups > 0) {
+    // 只用生成的行号点明第一组，隐藏原数据时也不泄露编号。
+    const pair = data.groups[0];
+    const second = pair.find(entry => entry.raw !== pair[0].raw);
+    tip = tr('Rows ' + pair[0].row + ' and ' + second.row + ' start with different IDs but could become the same number. Import this column as text.',
+      '第 ' + pair[0].row + ' 行和第 ' + second.row + ' 行的原编号不同，按数字导入后却可能相同。请在导入前将这一列设为文本。');
+  } else if (!s.numeric) {
+    // 未覆盖任何纯数字时明确说明模拟范围。
+    tip = tr('Only 1–64 plain digits per line are modeled. Check spaces, dates and other formats against the original.', '每行仅模拟 1 到 64 位半角数字。请对照原文核实空格、日期等其他格式。');
+  } else if (s.changed || s.long) {
+    // 没有碰撞也可能发生单个编号的改写。
+    tip = tr('Even without collisions some IDs could change or exceed 15 significant digits. Keep the original and import as text.', '即使没有合并，某些编号仍可能被改写或超过 15 位有效数字。保留原件，按文本导入。');
+  } else if (s.duplicates) {
+    // 单独提示已有重复，避免用户把业务中合法的重复删掉。
+    tip = tr('These IDs were already repeated in your source. Check the original rows before deciding whether to merge anything.', '重复的原编号在输入时就已存在。请先找原表确认业务含义，不要直接合并。');
+  }
+  // 若有未覆盖的行，即使其他行正常也明确提示手工检查。
+  if (s.skipped && s.numeric) tip += tr(' Review the unmodeled rows separately.', ' 未模拟的行请单独复核。');
+  el('advice').textContent = tip;
+}
+
+// 每当输入变化或切换数据源，清理旧报告、当前页码和错误信息。
+function resetResult() {
+  // 清除当前页面的历史引用，空白粘贴不保留旧报告。
+  data = null;
+  failure = '';
+  cursor = 0;
+  mode = 'pairs';
+  el('mask').checked = false;
+  numbers();
+}
+
+// 只在用户主动检查或切入虚构示例时运行耗时操作，降低大批量粘贴的输入延时。
+function run() {
+  // 先去掉旧报告，错误时不会出现旧数据仍能下载的情况。
+  resetResult();
+  try {
+    // 检查全部输入，展开分组仅做一次，分页时只取一小段。
+    const result = analyze(input.value);
+    // 无非空行时终止，不显示误导性的“零风险”。
+    if (!result.entries.length) throw new RangeError('empty');
+    data = { ...result, pairs: result.groups.flat() };
+    mode = data.pairs.length ? 'pairs' : 'review';
+  } catch (err) {
+    // 报错只显示固定提示，不回显输入。
+    failure = err instanceof RangeError ? err.message : 'unexpected';
+  }
+  summary();
+}
+
+// 加载虚构示例。已有用户输入时需先清空，避免示例误覆盖原文。
+function loadExample() {
+  // 示例不会自动覆盖已粘贴内容。
+  if (input.value && !demo) return;
+  demo = true;
+  input.value = sample;
+  input.scrollTop = input.scrollLeft = 0;
+  run();
+}
+
+// 释放本页内存里的原始值和显示内容。离开页面时恢复空表，不在返回缓存中展示旧数据。
+function wipe() {
+  // 不写剪贴板、磁盘缓存或历史记录。
+  input.value = '';
+  demo = false;
+  resetResult();
+  summary();
+}
+
+// 点击下载后才生成 CSV 文件，仅包含全部需核对行在本次粘贴中的位置与固定标记。
+function exportRows() {
+  // 没有有效结果时，即使代码触发按钮事件也不导出。
+  if (!data?.review.length) return;
+  const file = new Blob([makeReport(data, zh)], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'id-sheet-review-rows.csv';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  // 给浏览器足够时间读取刚生成的内容，然后释放内存链接。
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// 首次粘贴直接替换示例，不读取系统剪贴板，用户在自己的数据上粘贴时保留浏览器原本的选择行为。
+input.addEventListener('paste', () => {
+  // 只选中示例的虚构文本，粘贴操作仍由浏览器处理。
+  if (demo) input.select();
+});
+// 任意键入都会使上一份报告失效。输入时仅刷新行号和待检查状态。
+input.addEventListener('input', () => {
+  // 不按数字解释文本，也不将输入写进历史。
+  demo = false;
+  resetResult();
+  summary();
+});
+// 同步输入栏的垂直滚动，不影响页面其余部分。
+input.addEventListener('scroll', () => {
+  // 只滚动内置行号列。
+  el('gutter').scrollTop = input.scrollTop;
+});
+// 检查完成后在窄屏滚动到结果区域，宽屏保持原位置。
+el('check').addEventListener('click', () => {
+  // 先重新计算，再同步结果位置。
+  const masked = el('mask').checked;
+  run();
+  // 用户已开启隐藏时继续遮住输入，防止屏幕共享时暴露原值。
+  if (masked && data?.review.length) {
+    // 复核同一批数据时维持用户选择的隐藏模式。
+    el('mask').checked = true;
+    summary();
+  }
+  // 两栏并排时不改变阅读位置，只在上下排列的屏幕上定位结果。
+  if (window.matchMedia('(max-width: 890px)').matches) el('result').scrollIntoView({ block: 'start' });
+});
+// 从示例显式切换到自己的数据区。清空后才能重新载入虚构示例。
+el('example').addEventListener('click', () => {
+  // 示例模式下点“改用我的编号”即可进入空白输入区。
+  if (demo) {
+    // 不读取剪贴板，由用户自行输入。
+    wipe();
+    input.focus();
+    return;
+  }
+  // 未输入数据时允许重新加载示例。
+  loadExample();
+});
+// 普通清空按钮对所有模式生效。
+el('clear').addEventListener('click', () => {
+  // 清空后让用户直接输入新的编号。
+  wipe();
+  input.focus();
+});
+// 切换语言只重绘本机文案，保留当前页码、筛选与掩码。
+el('language').addEventListener('click', () => {
+  // 重绘标题和当前结果，不刷新或发起请求。
+  zh = !zh;
+  language();
+  summary();
+});
+// 两类视图独立筛选，只有真正存在风险组时才允许切回合并组。
+for (const tab of ['pairs', 'review']) {
+  // 选中另一个视图之后统一回到第一页。
+  el(tab).addEventListener('click', () => {
+    // 防止旧按钮事件指向已经失效的输入。
+    if (!data || (tab === 'pairs' && !data.pairs.length)) return;
+    mode = tab;
+    cursor = 0;
+    renderRows();
+  });
+}
+// 页面跳转用固定步长，边界交给当前筛选后的实际长度判断。
+for (const [id, step] of [['prev', -size], ['next', size]]) {
+  // 只在有下一页或上一页时更新当前视图。
+  el(id).addEventListener('click', () => {
+    // 事件被重复触发时也不显示空白页。
+    if (!data || cursor + step < 0 || cursor + step >= data[mode].length) return;
+    cursor += step;
+    renderRows();
+  });
+}
+// 隐藏开关只改变可见内容，报告始终不含原始编号。
+el('mask').addEventListener('change', () => {
+  // 同时隐藏输入区和当前结果中的编号。
+  privacy();
+  renderRows();
+});
+// 注册用户主动导出和离开页时清空的处理逻辑。
+el('download').addEventListener('click', exportRows);
+window.addEventListener('pagehide', wipe);
+// 页面首次载入使用内置示例，不读取浏览器历史、其他页面或外部接口。
+language();
+loadExample();
+
+})();</script>
+</body>
+</html>
