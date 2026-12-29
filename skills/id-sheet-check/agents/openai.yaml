@@ -1,0 +1,6 @@
+# 只提供展示名称、用途和不会读取真实数据的起始示例。
+interface:
+  display_name: "ID Sheet Check"
+  short_description: "Spot Excel ID collisions without revealing IDs"
+  brand_color: "#006A50"
+  default_prompt: "Use $id-sheet-check to run the local seven-row demo and explain which records may collide in Excel."

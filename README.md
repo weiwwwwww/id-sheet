@@ -1,5 +1,14 @@
 # ID Sheet
 
+**Will two orders turn into the same ID in Excel?** Try [seven sample rows](https://weiwwwwww.github.io/id-sheet/collision/) in your browser or [check one column with a local agent](#agent-skill). Neither demo needs your files.
+
+<a href="https://weiwwwwww.github.io/id-sheet/collision/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/ids-static.png">
+    <img src="assets/ids.gif" alt="If imported as numbers, 000421 and 421 can both become 421. Exporting the source as text preserves both original IDs.">
+  </picture>
+</a>
+
 [Check one column before import](https://weiwwwwww.github.io/id-sheet/collision/) · [Save CSV as text cells](https://weiwwwwww.github.io/id-sheet/) · [See changed digits](https://weiwwwwww.github.io/id-sheet/#en/compare) · [简体中文](README.zh-CN.md)
 
 Keep `000421`, `03-04` and long tracking numbers intact when a CSV reaches Excel. **Check returned IDs** compares XLSX, CSV and TSV files by key, even after the rows move.
@@ -59,6 +68,25 @@ The browser reads standard, unencrypted Transitional XLSX files. It uses the bro
 - Check the detected separator. Comma, tab, semicolon and pipe are supported. Automatic detection samples up to 24 records. Quoted multiline fields count as one record. The header is record 1.
 - On a worksheet, cell addresses preserve gaps and Excel row numbers. Blank rows between records require review. Empty trailing formatting is ignored. Check the entire selected table before sharing a review.
 
+## Agent skill
+
+[Download ID Sheet Check](https://weiwwwwww.github.io/id-sheet/id-sheet-check.zip) · [Read the instructions and audit the code](skills/id-sheet-check/) · [Run the example in Chinese](https://weiwwwwww.github.io/id-sheet/collision/zh/)
+
+Ask “Before I import my orders, which record numbers need checking? Leave the IDs out of the answer.” Unzip the folder into a local skill directory supported by your client. Alternatively, run the script directly from this repository with Node.js 20+. No package installation or account is needed for the script.
+
+```sh
+# 内置的七行示例只返回组号、位置和原因。
+node skills/id-sheet-check/scripts/check.mjs --demo
+# 只检查 CSV 中带表头的第二列，不输出订单号。
+node skills/id-sheet-check/scripts/check.mjs --file "orders.csv" --format csv --column 2 --header yes
+```
+
+The sample returns **2 possible collisions** on records 1–2 and 3–4, a pre-existing repeat on 5–6 and a manual check on 7. A flagged pair is a reason to preserve both originals. Never delete rows just because their numeric previews match.
+
+Use a UTF-8 list without a heading (`--format lines`) or a rectangular CSV/TSV with an explicit 1-based column and `--header yes` or `no`. Record numbers include the header. Totals cover the full column. A non-null `nextOffset` means there are more review records. Use it with `--offset` on the same file. `--fail-on-risk` returns 2 for a completed run with review items, including blanks. An input error returns 1.
+
+The checker reads one designated file and makes no writes or network calls. It omits IDs, transformed values, headers and paths from its JSON. Your agent's own privacy settings still matter. For XLSX or comparing two files, use the browser tools above.
+
 ## CLI
 
 The CLI accepts delimited text. Use the browser for XLSX input. Node.js 20+ with full ICU. No install or package dependencies for the CLI, build or core tests.
@@ -95,6 +123,8 @@ npm test
 ```
 
 Version 1.3.0 stays private to npm. Node 20+ runs the local scripts. The build script runs `node build.mjs` for the table tool and `node collision/build.mjs` for the two one-column HTML files in `docs/collision/`. The test script includes `test/collision.test.mjs` for row-only reports and exact duplicates and `test/text-column.test.mjs` for original text, literal formulas, invalid cells and 50,000-row workbooks.
+
+`test/agent.test.mjs` compares the portable and browser rules, checks CSV and TSV against the table reader and verifies privacy, row numbering and pagination. To verify the optional agent download, run `python tools/skill_zip.py` with Python 3.10+. To rebuild that ZIP, add `--write`. Keep the copy of `collision/rules.mjs` inside the skill identical to the browser version.
 
 The build writes `docs/index.html`. Use Node 24 for the compressed workbook tests, which exercise native `DecompressionStream('deflate-raw')`. For optional UI tests, make `playwright-core` available via Node module resolution or the `PW_CORE` environment variable, install the target browser separately and run both commands below with `chrome`, `msedge` or `webkit`. Both suites block external requests and use synthetic inputs.
 

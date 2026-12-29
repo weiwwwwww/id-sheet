@@ -7,6 +7,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node build.mjs && node collision/build.mjs",
-    "test": "node --test test/data.test.mjs test/cli.test.mjs test/reader.test.mjs test/highlight.test.mjs test/collision.test.mjs test/text-column.test.mjs"
+    "test": "node --test test/data.test.mjs test/cli.test.mjs test/reader.test.mjs test/highlight.test.mjs test/collision.test.mjs test/text-column.test.mjs test/agent.test.mjs"
   }
 }

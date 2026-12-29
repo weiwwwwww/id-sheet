@@ -1,5 +1,14 @@
 # ID Sheet · 编号保真与回传核对
 
+**两笔订单，怎么撞号了？** [打开七行示例](https://weiwwwwww.github.io/id-sheet/collision/zh/)直接看结果。也可[让本机助手检查一列](#本机技能)，只报记录号，不回显订单号。两种演示都不用真实订单。
+
+<a href="https://weiwwwwww.github.io/id-sheet/collision/zh/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/ids-static.png">
+    <img src="assets/ids.gif" alt="模拟按数值导入时，000421 和 421 都可能变成 421。把原始数据按文本存入工作簿可以保留两个编号。">
+  </picture>
+</a>
+
 [导入前检查一列编号](https://weiwwwwww.github.io/id-sheet/collision/zh/) · [CSV 转文本表](https://weiwwwwww.github.io/id-sheet/#zh) · [查看回传变化](https://weiwwwwww.github.io/id-sheet/#zh/compare) · [English](README.md)
 
 把 CSV 转成 Excel，保留编号开头的 0、超过 15 位的数字和 `03-04` 这样的货号。收到回传的 XLSX、CSV 或 TSV，直接按记录号核对。即使对方打乱了行序，也能找出变过的编号。
@@ -64,6 +73,25 @@
 
 每份输入在磁盘上和转成 UTF-8 后均不超过 12 MiB，最多 5 万条数据、512 列、15 万个单元格。每格最多 32,767 个 UTF-16 单元。合并导出上限为 36 万格、2,600 万个 UTF-16 单元。XLSX 压缩包最多 1,024 项，解压后单项不超过 20 MiB，合计不超过 48 MiB，共享字符串最多 25 万条。分批时让同一个记录号留在同一批。
 
+## 本机技能
+
+[下载 ID Sheet Check](https://weiwwwwww.github.io/id-sheet/id-sheet-check.zip) · [查看完整指令和脚本](skills/id-sheet-check/)
+
+解压后把完整的 `id-sheet-check` 文件夹放进你使用的客户端支持的本地技能目录。启用后可以说“先用示例试一下，把导入后可能撞号的行和原本就重复的行分开说，别显示编号”。也可以在仓库根目录直接运行以下命令，只需要 Node.js 20 或更高版本。
+
+```sh
+# 用七行虚构数据验证，不读取任何文件。
+node skills/id-sheet-check/scripts/check.mjs --demo
+# 检查带表头 CSV 的第 2 列，文件名可含空格。
+node skills/id-sheet-check/scripts/check.mjs --file "orders.csv" --format csv --column 2 --header yes
+```
+
+示例有两组可能撞号，分别在第 1、2 行和第 3、4 行。第 5、6 行本来就重复，第 7 行需要人工核对。请先保留原始文件，不能凭这份结果删行。
+
+单列纯文本选 `--format lines`，不含表头。CSV 和 TSV 要指定从 1 开始的列号，并用 `--header yes` 或 `--header no` 明确有无表头。记录号包含表头，引号内的换行仍属同一条记录。只支持 UTF-8，文件上限 12 MiB，最多 5 万条数据、512 列、15 万个单元格，选定列上限 200 万个 UTF-16 单元。
+
+统计覆盖整列，默认只显示前 20 条待查记录。`nextOffset` 有数值时，在同一份未变更文件上用 `--offset` 加该值继续查看。加 `--fail-on-risk` 后，存在待查行或空白时返回 2，输入错误返回 1。脚本只读指定文件，不联网、不写盘，输出不含原编号、转换值、标题或文件路径。使用助手前仍要核对宿主的资料处理设置。
+
 ## 命令行
 
 命令行读取分隔文本，读取 XLSX 请用网页版。使用带完整 ICU 的 Node.js 20 或更高版本。运行、构建和基础测试不需要安装依赖。
@@ -84,5 +112,7 @@ node cli.mjs --help
 列号从 1 开始。省略 `-o` 只输出不含单元格内容的 JSON 汇总，指定新文件名才会导出，已有文件不会被覆盖。退出码 0 表示成功，1 表示错误，启用 `--fail-on-change` 后发现待核对记录时返回 2。
 
 仓库的 `package.json` 将版本设为 1.3.0，保留不发布到 npm 的设置，要求 Node.js 20 或更新版本。构建命令 `npm run build` 依次生成原有表格页面 `docs/index.html` 和 `docs/collision/` 下的中英文单列检查页。`npm test` 会检查表格读写、回传对齐、命令行、高亮和单列导入风险，新增的 `test/text-column.test.mjs` 还核对原文保留、公式形状的文字、非法单元格及五万行边界。压缩工作簿用例使用原始 DEFLATE 解压，建议用 Node 24 跑测试。可选浏览器测试见 [英文说明](README.md#build-and-test)。
+
+`npm test` 还会运行 `test/agent.test.mjs`，核对独立技能与网页的判断一致、记录号准确、分页完整、日志不含原值。打包或校验独立技能时可以使用 Python 3.10 以上的标准库，运行 `python tools/skill_zip.py` 只做核验，增加 `--write` 才会重建 ZIP。独立技能内的 `scripts/rules.mjs` 须与 `collision/rules.mjs` 保持一致。
 
 反馈问题时，请用几行虚构数据复现，并说明编码、分隔符和预期结果。请勿附上真实订单或个人资料。
