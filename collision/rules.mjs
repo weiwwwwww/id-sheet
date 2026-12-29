@@ -14,8 +14,8 @@ export function project(value) {
   return { converted, leading, tail: converted !== digits, long: digits.length > 15 };
 }
 
-// 按物理行编号，先归类每一项，再找出由不同原值组成同一结果的组，保留输入顺序。
-export function analyze(input) {
+// 检查和另存 Excel 从同一个入口分行，保留中间空行，防止导出的编号和核对位置错位。
+export function splitColumn(input) {
   // 数量超限时整批拒绝，不用截断后的部分数据提供误导性结论。
   if (typeof input !== 'string' || input.length > bounds.characters) throw new RangeError('characters');
   // 兼容常见换行格式和导出文本最前面的 BOM，空行计入行号，但不参与配对。
@@ -28,17 +28,24 @@ export function analyze(input) {
   if (lines.length > bounds.rows) throw new RangeError('rows');
   // 出现制表符时要求只选一列，避免整张表都被当成不支持的混合字符串。
   if (text.includes('\t')) throw new RangeError('columns');
+  return lines;
+}
 
+// 按物理行编号，先归类每一项，再找出由不同原值组成同一结果的组，保留输入顺序。
+export function analyze(input) {
+  // 每次仅拆分待检查的这一列，不从上一批的模拟结果还原数据。
+  const lines = splitColumn(input);
   // 两张映射表分别统计完全相同的原文与按模拟结果产生的分组，防止混淆两种重复。
   const frequency = new Map();
   const buckets = new Map();
   const entries = [];
   const stats = { lines: lines.length, blanks: 0, skipped: 0, numeric: 0, changed: 0,
     groups: 0, collisions: 0, duplicates: 0, long: 0, leading: 0, tail: 0 };
-  // 空行和不支持的内容仍然保留原始位置，不把非数字内容写入结果及报告。
+  // 空行和不支持的内容保留原始位置，结果及脱敏行号表均不回显非数字原文。
   for (let i = 0; i < lines.length; i += 1) {
     // 用表格中的自然行号，首行编号为 1。
     const raw = lines[i];
+    // 空字符串不参加数值碰撞计算，但需要计入物理行和工作簿行数。
     if (!raw) {
       // 空行不表示编号 0。
       stats.blanks += 1;
@@ -46,6 +53,7 @@ export function analyze(input) {
     }
     // 无法建模时只保存行号，避免公式或特殊文本进入导出的核对单。
     const projected = project(raw);
+    // 超过模型范围的内容只标记位置，由使用者决定是否需要核实。
     if (projected === null) {
       // 同时记录一条可操作的“手动核对”提示。
       entries.push({ row: i + 1, skipped: true });
@@ -63,6 +71,7 @@ export function analyze(input) {
     frequency.set(raw, (frequency.get(raw) || 0) + 1);
     // 给每个预计结果存下第一条原文及成员。再次看到不同原文时，才确认存在合并风险。
     let bucket = buckets.get(item.converted);
+    // 首次遇到该模拟值时才创建分组容器，后续项目共享同一组号。
     if (!bucket) {
       // 按首次出现顺序保存，便于把报告与原表对齐。
       bucket = { first: raw, different: false, rows: [] };
@@ -75,6 +84,7 @@ export function analyze(input) {
 
   // 不能只标出被改写的行。原样不变却与别人的编号相同的那一行同样需要核对。
   const groups = [];
+  // 逐个比对预测值相同的行，只有包含不同原值才属于新碰撞。
   for (const bucket of buckets.values()) {
     // 相同原文的重复记录单独统计，不能伪报为导入造成的碰撞。
     if (!bucket.different) continue;

@@ -73,19 +73,20 @@
       <section class="paper outcome" id="result" tabindex="-1" aria-labelledby="headline">
         <div class="line">
           <h2 id="headline" aria-live="polite" aria-atomic="true"></h2>
-          <button id="download" type="button" class="export" disabled><span aria-hidden="true">↓ </span><span lang="en">Row report</span><span lang="zh-CN">导出行号</span></button>
+          <button id="download" type="button" class="export" aria-describedby="csv-note" disabled><span aria-hidden="true">↓ </span><span lang="en">Row report</span><span lang="zh-CN">导出行号</span></button>
         </div>
         <p class="note" id="summary"></p>
         <div id="status" role="alert" hidden></div>
-        <div id="report" hidden>
-          <!-- 筛选和分页统一作用于当前批次，不改变报告中的行号。 -->
-          <div class="filter">
-            <div class="tabs" role="group" aria-label="@@FILTER@@">
-              <button type="button" id="pairs" aria-pressed="true"></button>
-              <button type="button" id="review" aria-pressed="false"></button>
-            </div>
-            <label class="mask"><input type="checkbox" id="mask"><span lang="en">Hide IDs</span><span lang="zh-CN">隐藏编号</span></label>
+        <!-- 即使没有发现需核对行，也允许屏幕共享时隐藏输入并禁止下载原值。 -->
+        <div class="filter" id="controls" hidden>
+          <!-- 筛选只作用于当前批次的展示，不影响两类导出文件。 -->
+          <div class="tabs" role="group" aria-label="@@FILTER@@">
+            <button type="button" id="pairs" aria-pressed="true"></button>
+            <button type="button" id="review" aria-pressed="false"></button>
           </div>
+          <label class="mask"><input type="checkbox" id="mask"><span lang="en">Hide IDs</span><span lang="zh-CN">隐藏编号</span></label>
+        </div>
+        <div id="report" hidden>
           <!-- 行号、数字、原因分列显示。读屏设备可以获取完整列名。 -->
           <table>
             <thead><tr>
@@ -105,11 +106,32 @@
         </div>
         <!-- 说明下一步，始终把使用者带回可验证的原始文件。 -->
         <div class="advice" id="advice"></div>
+        <!-- 工作簿会含原值，入口和说明都与无原值的行号报告分开。 -->
+        <section class="retain" id="retain" aria-labelledby="keep" hidden>
+          <div class="retain-line">
+            <button id="keep" type="button" aria-haspopup="dialog" aria-describedby="keep-note"><span lang="en">Save original IDs to Excel</span><span lang="zh-CN">把原编号存成 Excel</span><span aria-hidden="true"> →</span></button>
+            <p class="note" id="keep-note"></p>
+          </div>
+          <!-- 不回显出错的单元格内容，只指出原始粘贴行号。 -->
+          <p role="alert" id="keep-error" hidden></p>
+        </section>
       </section>
     </div>
+    <!-- 在明确确认前不生成文件。默认选中取消，回车或退出不会意外下载。 -->
+    <dialog id="confirm-book" aria-labelledby="book-title" aria-describedby="book-summary book-privacy">
+      <h2 id="book-title"><span lang="en">Save a copy with the original IDs?</span><span lang="zh-CN">保存含原编号的副本？</span></h2>
+      <p id="book-summary"></p>
+      <!-- 根据检查结果决定能否分享行号，避免让无异常的用户去点已禁用的按钮。 -->
+      <p id="book-privacy"></p>
+      <!-- 不使用表单，避免参数出现在网址中。 -->
+      <div class="book-actions">
+        <button type="button" id="cancel-book" autofocus><span lang="en">Cancel</span><span lang="zh-CN">取消</span></button>
+        <button type="button" id="save-book"><span lang="en">Download .xlsx with IDs</span><span lang="zh-CN">确认下载原值表 .xlsx</span></button>
+      </div>
+    </dialog>
     <!-- 清晰的上下游入口，用户可继续用原有的 CSV 转文本工具或回传检查。 -->
     <section class="steps">
-      <div><h2><span lang="en">Keep IDs as text</span><span lang="zh-CN">还没导入？先把编号保成文本</span></h2>
+      <div><h2><span lang="en">Need to keep other columns too?</span><span lang="zh-CN">还有其他列要一起保留？</span></h2>
         <p><span lang="en">Create a separate Excel workbook with every column stored as text. Keep the original.</span><span lang="zh-CN">另存一份所有列均为文本的 Excel，原文件留着核对。金额和日期也会保留为文本。</span></p>
         <a id="save-text" href="https://weiwwwwww.github.io/id-sheet/#en" target="_blank" rel="noreferrer"><span lang="en">Convert a CSV or TSV →</span><span lang="zh-CN">把 CSV 或 TSV 转成文本表 →</span></a>
       </div>

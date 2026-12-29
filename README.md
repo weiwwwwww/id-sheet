@@ -8,11 +8,18 @@ Keep `000421`, `03-04` and long tracking numbers intact when a CSV reaches Excel
 
 [Try the seven sample rows](https://weiwwwwww.github.io/id-sheet/collision/). Rows 1 and 2 contain `000421` and `421`. Rows 3 and 4 have different 18-digit IDs with the same first 15 digits. Converting those cells to numbers could leave only two distinct values across four rows. The repeated ID on rows 5 and 6 was already the same in the source.
 
-Paste one column without a heading. **Hide IDs** covers the input and output. **Row report** downloads a CSV of all flagged rows with their positions, groups and reason flags. No original or projected IDs are included. Line 1 is the first pasted line. Blank lines count toward row positions.
+Paste one column without a heading and select **Check this column**. Line 1 is the first pasted line. Blank lines count toward row positions.
+
+| What you need | Choose | File contents |
+| --- | --- | --- |
+| Ask a colleague to check a few rows | **Row report** | A CSV of all flagged row numbers, groups and reasons, with no original or simulated IDs. Available when at least one row is flagged. |
+| Keep the full column for yourself | **Save original IDs to Excel** and confirm | An XLSX with a heading in A1 and the original text from A2 onward, including repeats, blanks and unmodeled rows. |
+
+**Hide IDs** covers the input and results and blocks the original workbook download. The workbook keeps formula-like text literal. If a cell exceeds 32,767 UTF-16 units or contains unsupported characters, the page identifies the row and stops before saving anything.
 
 The preview models one [Excel conversion rule](https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers) by removing leading zeros and replacing digits after the first 15 significant ones with zeros. It handles 1–64 ASCII digits per line, up to 50,000 lines and 2 million UTF-16 units. Check other formats manually. Your import options matter. Keep the source file because a converted number cannot tell you which original it came from.
 
-For offline use, save the [one-column preview HTML](https://github.com/weiwwwwww/id-sheet/raw/refs/heads/main/docs/collision/index.html) or the [table converter and return checker](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html). Each is a separate self-contained page.
+For offline use, download [the one-column checker](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-check.html), [the Chinese version](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-check-zh.html) or [the table converter and return checker](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html). Each HTML file works on its own.
 
 ![ID Sheet highlights leading zeros, long numbers and date-like identifiers in the bundled example](assets/preview-en.png)
 
@@ -87,7 +94,7 @@ npm run build
 npm test
 ```
 
-The package is private to npm. Node 20+ runs the local scripts. The build script runs `node build.mjs` for the table tool and `node collision/build.mjs` for the two one-column HTML files in `docs/collision/`. The test script includes `test/collision.test.mjs`, which also checks row-only reports and exact duplicates.
+Version 1.3.0 stays private to npm. Node 20+ runs the local scripts. The build script runs `node build.mjs` for the table tool and `node collision/build.mjs` for the two one-column HTML files in `docs/collision/`. The test script includes `test/collision.test.mjs` for row-only reports and exact duplicates and `test/text-column.test.mjs` for original text, literal formulas, invalid cells and 50,000-row workbooks.
 
 The build writes `docs/index.html`. Use Node 24 for the compressed workbook tests, which exercise native `DecompressionStream('deflate-raw')`. For optional UI tests, make `playwright-core` available via Node module resolution or the `PW_CORE` environment variable, install the target browser separately and run both commands below with `chrome`, `msedge` or `webkit`. Both suites block external requests and use synthetic inputs.
 

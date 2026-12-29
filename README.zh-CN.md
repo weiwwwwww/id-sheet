@@ -8,11 +8,18 @@
 
 [打开 7 行示例](https://weiwwwwww.github.io/id-sheet/collision/zh/)。前两行的 `000421` 和 `421` 可能都变成 `421`。第 3、4 行的两个 18 位编号只差末三位，按数值导入后也可能完全相同。第 5、6 行在原表里就一样，单独标为「原值重复」。
 
-复制不带表头的一列，粘贴后点 **检查这一列**。共享屏幕时可点 **隐藏编号**，同时遮住输入和结果。点 **导出行号** 可下载所有需核对行的 CSV，只含粘贴行号、组号和原因标记，不含原编号和模拟值。粘贴的第一行是第 1 行，空行也占行号。
+复制不带表头的一列，粘贴后点 **检查这一列**。粘贴的第一行是第 1 行，空行也占行号。
+
+| 想做什么 | 选择哪个按钮 | 得到什么 |
+| --- | --- | --- |
+| 请同事核对有疑问的行 | **导出行号** | CSV 只含全部需核对行的行号、组号和原因标记，不含原编号或模拟值。没有需核对行时，这个按钮不可用。 |
+| 自己留一份能用 Excel 打开的原始列 | **把原编号存成 Excel**，再确认下载 | XLSX 的 A1 是表头，从 A2 起按原顺序存为文本。重复、空白和未模拟的行都保留。 |
+
+共享屏幕时可勾选 **隐藏编号**，同时遮住输入和结果，禁止下载原值表。工作簿会把 `=1+1` 等形似公式的内容存为文字。任一行超过 32,767 个 UTF-16 单元或含不支持的字符时，会指出行号并停止保存。
 
 这里只模拟一种[常见的 Excel 数据转换](https://support.microsoft.com/zh-cn/excel/data-import-and-analysis-options-in-excel)。按数字导入时，去掉多余的前导零，第 15 位有效数字之后的位数变成零。不同设置会影响实际结果。每行仅检查 1 到 64 位半角数字，其他格式需人工核实。上限为 5 万行、200 万个 UTF-16 单元。请保留原文件，已经丢失的位数无法从结果推算回来。
 
-可分别保存[单列检查离线页](https://github.com/weiwwwwww/id-sheet/raw/refs/heads/main/docs/collision/zh/index.html)和[表格转换与回传核对离线页](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html)。每个文件都能单独打开。
+可以下载[单列检查中文版](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-check-zh.html)、[单列检查英文版](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-check.html)和[表格转换与回传核对工具](https://github.com/weiwwwwww/id-sheet/releases/latest/download/id-sheet.html)。每个 HTML 文件都能单独打开，断网也可用。
 
 ![核对示例，展示丢失前导零、疑似精度丢失、缺少记录和新增记录](assets/preview-zh.png)
 
@@ -76,6 +83,6 @@ node cli.mjs --help
 
 列号从 1 开始。省略 `-o` 只输出不含单元格内容的 JSON 汇总，指定新文件名才会导出，已有文件不会被覆盖。退出码 0 表示成功，1 表示错误，启用 `--fail-on-change` 后发现待核对记录时返回 2。
 
-仓库的 `package.json` 设为不发布到 npm，要求 Node.js 20 或更新版本。构建命令 `npm run build` 依次生成原有表格页面 `docs/index.html` 和 `docs/collision/` 下的中英文单列检查页。测试命令 `npm test` 会检查表格读写、回传对齐、命令行、高亮和单列导入风险。压缩工作簿用例使用原始 DEFLATE 解压，建议用 Node 24 跑测试。可选浏览器测试见 [英文说明](README.md#build-and-test)。
+仓库的 `package.json` 将版本设为 1.3.0，保留不发布到 npm 的设置，要求 Node.js 20 或更新版本。构建命令 `npm run build` 依次生成原有表格页面 `docs/index.html` 和 `docs/collision/` 下的中英文单列检查页。`npm test` 会检查表格读写、回传对齐、命令行、高亮和单列导入风险，新增的 `test/text-column.test.mjs` 还核对原文保留、公式形状的文字、非法单元格及五万行边界。压缩工作簿用例使用原始 DEFLATE 解压，建议用 Node 24 跑测试。可选浏览器测试见 [英文说明](README.md#build-and-test)。
 
 反馈问题时，请用几行虚构数据复现，并说明编码、分隔符和预期结果。请勿附上真实订单或个人资料。

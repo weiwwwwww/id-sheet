@@ -16,10 +16,18 @@ function digest(text) {
   return createHash('sha256').update(text, 'utf8').digest('base64');
 }
 
-// 复用纯函数模块并且只剥离指定模块声明，不把浏览器路径或运行环境带入页面。
+// 直接复用已经验证过的本地表格模块。独立作用域只向本页提供工作簿写入函数。
+const writer = read('../src/xlsx.mjs').replace(/^export /gm, '');
+const excel = '// 在独立作用域使用项目自带的文本工作簿写入器。\nconst workbook = (() => {\n' +
+  writer + '\n// 只对单列转换开放写入入口。\nreturn workbook;\n})();\n';
+// 复用纯函数模块，只剥离指定的静态导入和导出，不把构建环境路径带入页面。
 const rules = read('rules.mjs').replace(/^export /gm, '');
-const logic = read('interface.mjs').replace(/^import \{ analyze, makeReport, bounds \} from '\.\/rules\.mjs';\n/m, '');
-const code = "// 用独立作用域运行本页逻辑，避免把粘贴的编号留在全局对象中。\n(() => {\n  // 采用严格模式检查未声明变量。\n  'use strict';\n" + rules + '\n' + logic + '\n})();';
+const column = read('text-column.mjs').replace(/^import \{ splitColumn \} from '\.\/rules\.mjs';\n/m, '')
+  .replace(/^import \{ workbook \} from '\.\.\/src\/xlsx\.mjs';\n/m, '').replace(/^export /gm, '');
+const logic = read('interface.mjs').replace(/^import \{ analyze, makeReport, bounds \} from '\.\/rules\.mjs';\n/m, '')
+  .replace(/^import \{ makeTextColumn \} from '\.\/text-column\.mjs';\n/m, '');
+// 在同一封闭的页面脚本中组合四个本地模块。样式和脚本都根据本次内容生成指纹。
+const code = "// 用独立作用域运行本页逻辑，避免把粘贴的编号留在全局对象中。\n(() => {\n  // 采用严格模式检查未声明变量。\n  'use strict';\n" + excel + rules + '\n' + column + '\n' + logic + '\n})();';
 const style = read('style.css');
 const template = read('template.html');
 // 仅编译核对语法，不在构建过程中实际处理任何用户数据。
@@ -30,9 +38,9 @@ assert.doesNotMatch(style, /<\/style|@import\b|url\s*\(/i);
 const base = 'https://weiwwwwww.github.io/id-sheet/collision/';
 const languages = [
   { LANG: 'en', folder: '', FILTER: 'Show rows', TITLE: 'Will Excel merge your IDs? Check leading zeros and 15-digit precision · ID Sheet',
-    DESCRIPTION: 'Paste one column to see which distinct IDs could turn into the same number when imported into Excel. Check leading zeros and long digits offline. Export row numbers without IDs.' },
+    DESCRIPTION: 'Check leading zeros and long IDs before Excel changes them. Download an ID-free row report or save the original column as text in an Excel workbook. Works offline.' },
   { LANG: 'zh-CN', folder: 'zh/', FILTER: '筛选行', TITLE: 'Excel 编号导入前检查 · 前导零与 15 位精度会让哪些编号相同？',
-    DESCRIPTION: '粘贴一列订单号、运单号或货号，查找 Excel 数值导入后可能变成同一个数字的不同编号。区分前导零、长数字与原表重复。本机检查，导出的行号表不含编号。' }
+    DESCRIPTION: '粘贴一列订单号、运单号或货号，查找 Excel 数值导入后可能变成同一个数字的不同编号。本机检查，可分享不含原值的行号表，或将原始编号按文本保存为 Excel。' }
 ];
 // 每份页面均为一个可以单独保存的 HTML 文件，现有表格工具不会被改写。
 for (const locale of languages) {

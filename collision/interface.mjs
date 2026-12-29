@@ -1,10 +1,14 @@
 // 浏览器模板和 Node 测试引用同一个纯函数模块，构建器会移除本地导入行并把模块内联到单个文件。
 import { analyze, makeReport, bounds } from './rules.mjs';
+import { makeTextColumn } from './text-column.mjs';
 
 // 示例有两组不同编号、一组原有重复和一个待人工核对的货号，全是演示用文本。
 const sample = '000421\n421\n908117205443691957\n908117205443691214\n775021\n775021\nWH-07A';
+// 只按固定页面标识定位控件，不使用输入构造选择器。
 const el = id => document.getElementById(id);
 const input = el('source-text');
+const book = el('confirm-book');
+// 结果表每页最多十二行。下载以全部物理行为准，不采用当前分页。
 const size = 12;
 let zh = document.documentElement.lang === 'zh-CN';
 let data = null;
@@ -12,6 +16,8 @@ let mode = 'pairs';
 let cursor = 0;
 let failure = '';
 let demo = true;
+// 只在本次确认操作中保留对当前检查结果的引用，防止跨批次重复下载。
+let pendingBook = null;
 
 // 本机切换语言，不导航或改写 URL，以免把用户内容带到另一页。
 function tr(en, cn) {
@@ -44,10 +50,17 @@ function numbers() {
 // 选择隐藏编号后，输入框和结果中的原文及模拟值会一并隐藏，保护屏幕共享场景。
 function privacy() {
   // 隐藏后原文只保留在本页内存，清空时再彻底丢弃。
-  const masked = el('mask').checked && Boolean(data?.review.length);
+  const masked = el('mask').checked && Boolean(data);
   input.hidden = masked;
   el('gutter').hidden = masked;
   el('covered').hidden = !masked;
+  // 只允许未遮挡、已检查且未修改的整列进入含原值工作簿的确认步骤。
+  el('keep').disabled = !data || masked || input.value !== data.inputText;
+  el('keep-note').textContent = masked
+    ? tr('Unhide IDs to save originals.', '隐藏编号时不能下载原值表。')
+    : tr('Text cells · Includes original IDs', '按文本保存，文件含原值');
+  // 遮住编号立即撤销旧的下载确认。
+  if (masked) cancelBook();
 }
 
 // 用准确的错误建议代替部分结果，避免用户误以为超限部分检查完毕。
@@ -91,6 +104,7 @@ function showDigits(cell, item, original) {
   const value = original ? item.raw : item.converted;
   const from = original ? item.raw.length - item.converted.length : 0;
   const cut = item.tail ? from + 15 : value.length;
+  // 有消失的前导零时，把这部分从其他数字中单独标出。
   if (from > 0) {
     // 仅原表列需要显示将消失的零。
     const mark = document.createElement('mark');
@@ -99,6 +113,7 @@ function showDigits(cell, item, original) {
   }
   // 这部分数字在模型中保持不变。
   cell.append(document.createTextNode(value.slice(from, cut)));
+  // 仅突出显示确实会发生改变的尾数。
   if (cut < value.length) {
     // 模拟值与原文在同一段上标亮，方便对位比较。
     const mark = document.createElement('mark');
@@ -117,6 +132,7 @@ function renderRows() {
   // 选择按组查看或按物理行查看，切换条件不会影响完整 CSV。
   const source = mode === 'pairs' ? data.pairs : data.review;
   const end = Math.min(cursor + size, source.length);
+  // 仅创建当前页节点，避免五万行同时渲染导致浏览器卡顿。
   for (const item of source.slice(cursor, end)) {
     // 每个项目独立建行，不复用上一页上的文本。
     const row = rows.insertRow();
@@ -153,7 +169,9 @@ function summary() {
   el('example').disabled = !demo && !!input.value;
   el('example').textContent = demo ? tr('Use my IDs', '改用我的编号') : tr('Load sample', '加载示例');
   el('clear').disabled = !input.value && !failure;
-  el('report').hidden = !data?.review.length;
+  // 无需复核的编号也可以按文本保存，此时不提供空行号报告。
+  el('controls').hidden = el('retain').hidden = !data;
+  document.querySelector('.tabs').hidden = el('report').hidden = !data?.review.length;
   el('download').disabled = !data?.review.length;
   el('status').hidden = !failure;
   el('status').textContent = failure ? explainError(failure) : '';
@@ -202,6 +220,9 @@ function summary() {
 
 // 每当输入变化或切换数据源，清理旧报告、当前页码和错误信息。
 function resetResult() {
+  // 输入变动后取消上一批次的确认，移除不适用的导出提示。
+  cancelBook();
+  bookError('');
   // 清除当前页面的历史引用，空白粘贴不保留旧报告。
   data = null;
   failure = '';
@@ -212,16 +233,20 @@ function resetResult() {
 }
 
 // 只在用户主动检查或切入虚构示例时运行耗时操作，降低大批量粘贴的输入延时。
-function run() {
+function run(masked = false) {
   // 先去掉旧报告，错误时不会出现旧数据仍能下载的情况。
   resetResult();
+  // 超长、空白或多列输入只展示说明，不保留一份部分成功的检查结果。
   try {
     // 检查全部输入，展开分组仅做一次，分页时只取一小段。
     const result = analyze(input.value);
     // 无非空行时终止，不显示误导性的“零风险”。
     if (!result.entries.length) throw new RangeError('empty');
-    data = { ...result, pairs: result.groups.flat() };
+    // 保留本次检查对应的输入，以便导出前核对是否已被替换。
+    data = { ...result, pairs: result.groups.flat(), inputText: input.value };
     mode = data.pairs.length ? 'pairs' : 'review';
+    // 绘制任何表格之前就恢复隐藏模式，复核时不创建未遮盖的中间结果。
+    el('mask').checked = masked;
   } catch (err) {
     // 报错只显示固定提示，不回显输入。
     failure = err instanceof RangeError ? err.message : 'unexpected';
@@ -248,20 +273,100 @@ function wipe() {
   summary();
 }
 
-// 点击下载后才生成 CSV 文件，仅包含全部需核对行在本次粘贴中的位置与固定标记。
-function exportRows() {
-  // 没有有效结果时，即使代码触发按钮事件也不导出。
-  if (!data?.review.length) return;
-  const file = new Blob([makeReport(data, zh)], { type: 'text/csv;charset=utf-8' });
+// 两种下载共用本机临时链接，固定文件名不含输入数据。
+function saveBlob(file, name) {
+  // 仅在用户选择下载后才创建临时链接，不使用外部存储。
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'id-sheet-review-rows.csv';
+  a.download = name;
   document.body.append(a);
   a.click();
   a.remove();
   // 给浏览器足够时间读取刚生成的内容，然后释放内存链接。
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// 行号报告只写入全部需核对行的位置与固定标记，允许在隐藏模式下使用。
+function exportRows() {
+  // 没有有效结果时，即使代码触发按钮事件也不导出。
+  if (!data?.review.length || input.value !== data.inputText) return;
+  // 无原值报告使用单独的文件名，避免和个人工作簿混淆。
+  saveBlob(new Blob([makeReport(data, zh)], { type: 'text/csv;charset=utf-8' }), 'id-sheet-review-rows.csv');
+}
+
+// 工作簿错误只展示固定的处理方法和必要的物理行号。
+function bookError(message) {
+  // 每次更新都清掉上一条提示，避免残留在下一份报告中。
+  el('keep-error').textContent = message;
+  el('keep-error').hidden = !message;
+}
+
+// 清掉本次确认并关闭弹窗，不生成文件。原生取消和清空也经过这里。
+function cancelBook() {
+  // 无论对话框是否仍在屏幕上，都使旧确认失效。
+  pendingBook = null;
+  el('book-summary').textContent = '';
+  // 兼容不支持原生对话框的旧浏览器。
+  if (book.open) book.close();
+}
+
+// 必须在两次明确操作之间保持原始文本、检查结果和隐私开关一致。
+function canSave() {
+  // 发生任何变化就要求重新检查或重新选择。
+  return Boolean(data) && !el('mask').checked && input.value === data.inputText;
+}
+
+// 第一次点击仅展示范围和隐私说明，不写入文件，也不在弹窗中显示编号。
+function askBook() {
+  // 保护已经过期的结果及重复点击。
+  if (!canSave() || book.open) return;
+  // 浏览器不支持可靠的确认时停止导出，不能自动跳过这一步。
+  if (typeof book.showModal !== 'function') {
+    // 引导使用支持弹窗的浏览器。
+    bookError(tr('Use a current browser to confirm your download.', '请使用新版浏览器确认下载。'));
+    return;
+  }
+  // 原样保存整列，未模拟行、空白行、原有重复都不删减。
+  bookError('');
+  const s = data.stats;
+  const origin = demo ? tr('Sample', '虚构示例') : tr('Your column', '自填数据');
+  el('book-summary').textContent = tr(
+    origin + ' · ' + s.lines + (s.lines === 1 ? ' row' : ' rows') + ' including ' + s.blanks + ' blank and ' + s.skipped + ' unmodeled. A1 is the heading. A2 onward holds the original text in order, without simulated numbers.',
+    origin + '共 ' + s.lines + ' 行，含 ' + s.blanks + ' 行空白、' + s.skipped + ' 行未模拟内容。A1 为表头，从 A2 起按原顺序保存文本，不写入模拟数值。');
+  // 有需核对行时才介绍无原值的报告，普通表格只强调妥善保管。
+  el('book-privacy').textContent = data.review.length
+    ? tr('Keep this file private. To share just the flagged rows, cancel and choose Row report.', '这份文件含原值，请妥善保管。只想分享需核对的行？取消后点「导出行号」。')
+    : tr('Keep this file private. It includes your entire original column. There are no flagged rows for a row report.', '这份文件含整列原值，请妥善保管。本次没有需核对的行，因此不另生成行号表。');
+  // 确认时只接受当前批次，取消或重新检查会清除引用。
+  pendingBook = data;
+  book.showModal();
+}
+
+// 只有第二次明确点击确认才生成 Excel，所有错误都禁止部分保存。
+function confirmBook() {
+  // 先消费本次确认，即使连续触发事件也至多生成一份文件。
+  const accepted = book.open && pendingBook === data && canSave();
+  cancelBook();
+  // 拒绝没有打开对话框、已经取消、已遮挡或输入过期的操作。
+  if (!accepted) return;
+  // 写入器会检查每个单元格，失败时保留用户的输入以便修正。
+  try {
+    // 始终取检查过的原文，不从界面、页码或模拟值重建数据。
+    saveBlob(makeTextColumn(data.inputText, zh), 'id-sheet-original-ids.xlsx');
+  } catch (error) {
+    // 对单元格长度和字符限制给出不同的说明，全程只输出原文行号。
+    if (error.message === 'cellLength') {
+      // 不自动删掉超长行上的内容。
+      bookError(tr('Row ' + error.row + ' exceeds 32,767 text units. No file saved.', '第 ' + error.row + ' 行超过 32,767 个 UTF-16 单元，未保存文件。'));
+    } else if (error.message === 'cellText') {
+      // 非法控制字符需要使用者返回输入核实。
+      bookError(tr('Row ' + error.row + ' contains unsupported characters. No file saved.', '第 ' + error.row + ' 行含工作簿不支持的字符，未保存文件。'));
+    } else {
+      // 其他错误不打印原始异常，避免意外显示编号。
+      bookError(tr('Could not prepare the workbook. Check the original column and try again.', '工作簿未能生成。请检查原始列后重试。'));
+    }
+  }
 }
 
 // 首次粘贴直接替换示例，不读取系统剪贴板，用户在自己的数据上粘贴时保留浏览器原本的选择行为。
@@ -283,15 +388,8 @@ input.addEventListener('scroll', () => {
 });
 // 检查完成后在窄屏滚动到结果区域，宽屏保持原位置。
 el('check').addEventListener('click', () => {
-  // 先重新计算，再同步结果位置。
-  const masked = el('mask').checked;
-  run();
-  // 用户已开启隐藏时继续遮住输入，防止屏幕共享时暴露原值。
-  if (masked && data?.review.length) {
-    // 复核同一批数据时维持用户选择的隐藏模式。
-    el('mask').checked = true;
-    summary();
-  }
+  // 保留用户已开启的隐藏模式，复查过程中不把原文短暂写入结果表。
+  run(el('mask').checked);
   // 两栏并排时不改变阅读位置，只在上下排列的屏幕上定位结果。
   if (window.matchMedia('(max-width: 890px)').matches) el('result').scrollIntoView({ block: 'start' });
 });
@@ -315,6 +413,9 @@ el('clear').addEventListener('click', () => {
 });
 // 切换语言只重绘本机文案，保留当前页码、筛选与掩码。
 el('language').addEventListener('click', () => {
+  // 改变语言需要用户重新阅读文件范围，撤销之前的确认。
+  cancelBook();
+  bookError('');
   // 重绘标题和当前结果，不刷新或发起请求。
   zh = !zh;
   language();
@@ -341,13 +442,18 @@ for (const [id, step] of [['prev', -size], ['next', size]]) {
     renderRows();
   });
 }
-// 隐藏开关只改变可见内容，报告始终不含原始编号。
+// 隐藏开关也会禁止工作簿导出，行号表始终不含原始编号。
 el('mask').addEventListener('change', () => {
   // 同时隐藏输入区和当前结果中的编号。
   privacy();
   renderRows();
 });
-// 注册用户主动导出和离开页时清空的处理逻辑。
+// 原始工作簿独立确认，按 Esc 与取消按钮都会使本次请求失效。
+el('keep').addEventListener('click', askBook);
+el('cancel-book').addEventListener('click', cancelBook);
+book.addEventListener('cancel', cancelBook);
+el('save-book').addEventListener('click', confirmBook);
+// 注册用户主动导出行号和离开页时清空的处理逻辑。
 el('download').addEventListener('click', exportRows);
 window.addEventListener('pagehide', wipe);
 // 页面首次载入使用内置示例，不读取浏览器历史、其他页面或外部接口。

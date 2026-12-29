@@ -6,21 +6,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-TQWBUq827zRSWQv9AO+let/BfF7WrTtxXnpEwFa9bwk='; script-src 'sha256-gmmrMk9hHNm+tcXG+0kFgZ9/YtohObLUFX8HXq9aDHw='; connect-src 'none'; img-src data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-hPGZdcBaUs2HICvr7iI1CeVUC7EzETjBkREPX2d1aBw='; script-src 'sha256-eFvkLFE0hiIyPTe3O7wuOgARb9iF707MW7BB5J+GMQU='; connect-src 'none'; img-src data:; base-uri 'none'; object-src 'none'; form-action 'none'">
   <!-- 为两种语言提供可直接访问的说明和对应入口，页面内切换语言不发送输入。 -->
   <title>Will Excel merge your IDs? Check leading zeros and 15-digit precision · ID Sheet</title>
-  <meta name="description" content="Paste one column to see which distinct IDs could turn into the same number when imported into Excel. Check leading zeros and long digits offline. Export row numbers without IDs.">
+  <meta name="description" content="Check leading zeros and long IDs before Excel changes them. Download an ID-free row report or save the original column as text in an Excel workbook. Works offline.">
   <link rel="canonical" href="https://weiwwwwww.github.io/id-sheet/collision/">
   <link rel="alternate" hreflang="en" href="https://weiwwwwww.github.io/id-sheet/collision/">
   <link rel="alternate" hreflang="zh-CN" href="https://weiwwwwww.github.io/id-sheet/collision/zh/">
   <link rel="alternate" hreflang="x-default" href="https://weiwwwwww.github.io/id-sheet/collision/">
   <meta property="og:title" content="Will Excel merge your IDs? Check leading zeros and 15-digit precision · ID Sheet">
-  <meta property="og:description" content="Paste one column to see which distinct IDs could turn into the same number when imported into Excel. Check leading zeros and long digits offline. Export row numbers without IDs.">
+  <meta property="og:description" content="Check leading zeros and long IDs before Excel changes them. Download an ID-free row report or save the original column as text in an Excel workbook. Works offline.">
   <meta property="og:url" content="https://weiwwwwww.github.io/id-sheet/collision/">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234343cd'/%3E%3Cpath d='M13 6L9 26M23 6L19 26M5 12H28M4 20H27' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
   <style>/* 中文和英文共享同一份页面，语言切换不刷新页面、也不发送编号。 */
 html[lang="zh-CN"] [lang="en"], html[lang="en"] [lang="zh-CN"], [hidden] { display: none !important; }
+/* 全局色彩和等宽字体与现有表格核对页一致。 */
 :root {
   --ink: #191e36;
   --muted: #5d647a;
@@ -108,6 +109,27 @@ mark { background: #ffebbe; color: #6d3800; border-radius: 3px; }
 .pager { font-size: .87rem; color: var(--muted); margin-top: 8px; }
 .advice { margin-top: 17px; padding: 14px 17px; border-radius: 10px; background: #f1f1ff; color: #353071; font-size: .9rem; line-height: 1.64; }
 .advice:empty { display: none; }
+/* 含原始数据的工作簿使用独立的绿色操作区，与右上角不含原值的行号报告区分。 */
+.retain { margin-top: 18px; border-top: 1px solid var(--hair); padding-top: 17px; }
+.retain-line, .book-actions { display: flex; align-items: center; gap: 10px 15px; flex-wrap: wrap; }
+.retain-line .note { flex: 1 1 155px; margin: 0; font-size: .82rem; }
+#keep, #save-book { color: #fff; background: var(--mint); padding: 10px 15px; min-height: 42px; }
+#keep:enabled:hover, #save-book:enabled:hover { background: #004d42; }
+#keep-error { font-size: .88rem; color: #80340b; margin-top: 9px; }
+/* 原生对话框只展示数量和文件用途。限制最大宽度和高度，确保小屏能滚到操作按钮。 */
+#confirm-book { width: min(440px, calc(100% - 28px)); max-height: 90vh; padding: clamp(16px, 5vw, 28px); overflow: auto; color: var(--ink); border: 1px solid var(--hair); border-radius: 17px; box-shadow: 0 16px 64px #10133024; }
+#confirm-book:not([open]) { display: none; }
+#confirm-book::backdrop { background: #12152973; }
+#book-summary, #book-privacy { margin-top: 14px; line-height: 1.65; font-size: .93rem; }
+#book-privacy { background: #fff4df; color: #703808; border-radius: 9px; padding: 11px 13px; }
+.book-actions { justify-content: flex-end; margin-top: 22px; }
+#cancel-book { padding: 10px 15px; color: var(--muted); }
+/* 窄屏把下载入口和含原值提示排成上下两行，减少误点。 */
+@media (max-width: 520px) {
+  /* 主操作独占一行，不用横向拖动。 */
+  #keep, #save-book, #cancel-book { width: 100%; }
+  .retain-line .note { text-align: center; }
+}
 /* 后续操作按导入前后分流，两列不共享输入数据。 */
 .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 35px 0 30px; }
 .steps > div { padding: 0 8px; }
@@ -228,19 +250,20 @@ footer { border-top: 1px solid var(--hair); padding: 22px 0 35px; gap: 12px; fon
       <section class="paper outcome" id="result" tabindex="-1" aria-labelledby="headline">
         <div class="line">
           <h2 id="headline" aria-live="polite" aria-atomic="true"></h2>
-          <button id="download" type="button" class="export" disabled><span aria-hidden="true">↓ </span><span lang="en">Row report</span><span lang="zh-CN">导出行号</span></button>
+          <button id="download" type="button" class="export" aria-describedby="csv-note" disabled><span aria-hidden="true">↓ </span><span lang="en">Row report</span><span lang="zh-CN">导出行号</span></button>
         </div>
         <p class="note" id="summary"></p>
         <div id="status" role="alert" hidden></div>
-        <div id="report" hidden>
-          <!-- 筛选和分页统一作用于当前批次，不改变报告中的行号。 -->
-          <div class="filter">
-            <div class="tabs" role="group" aria-label="Show rows">
-              <button type="button" id="pairs" aria-pressed="true"></button>
-              <button type="button" id="review" aria-pressed="false"></button>
-            </div>
-            <label class="mask"><input type="checkbox" id="mask"><span lang="en">Hide IDs</span><span lang="zh-CN">隐藏编号</span></label>
+        <!-- 即使没有发现需核对行，也允许屏幕共享时隐藏输入并禁止下载原值。 -->
+        <div class="filter" id="controls" hidden>
+          <!-- 筛选只作用于当前批次的展示，不影响两类导出文件。 -->
+          <div class="tabs" role="group" aria-label="Show rows">
+            <button type="button" id="pairs" aria-pressed="true"></button>
+            <button type="button" id="review" aria-pressed="false"></button>
           </div>
+          <label class="mask"><input type="checkbox" id="mask"><span lang="en">Hide IDs</span><span lang="zh-CN">隐藏编号</span></label>
+        </div>
+        <div id="report" hidden>
           <!-- 行号、数字、原因分列显示。读屏设备可以获取完整列名。 -->
           <table>
             <thead><tr>
@@ -260,11 +283,32 @@ footer { border-top: 1px solid var(--hair); padding: 22px 0 35px; gap: 12px; fon
         </div>
         <!-- 说明下一步，始终把使用者带回可验证的原始文件。 -->
         <div class="advice" id="advice"></div>
+        <!-- 工作簿会含原值，入口和说明都与无原值的行号报告分开。 -->
+        <section class="retain" id="retain" aria-labelledby="keep" hidden>
+          <div class="retain-line">
+            <button id="keep" type="button" aria-haspopup="dialog" aria-describedby="keep-note"><span lang="en">Save original IDs to Excel</span><span lang="zh-CN">把原编号存成 Excel</span><span aria-hidden="true"> →</span></button>
+            <p class="note" id="keep-note"></p>
+          </div>
+          <!-- 不回显出错的单元格内容，只指出原始粘贴行号。 -->
+          <p role="alert" id="keep-error" hidden></p>
+        </section>
       </section>
     </div>
+    <!-- 在明确确认前不生成文件。默认选中取消，回车或退出不会意外下载。 -->
+    <dialog id="confirm-book" aria-labelledby="book-title" aria-describedby="book-summary book-privacy">
+      <h2 id="book-title"><span lang="en">Save a copy with the original IDs?</span><span lang="zh-CN">保存含原编号的副本？</span></h2>
+      <p id="book-summary"></p>
+      <!-- 根据检查结果决定能否分享行号，避免让无异常的用户去点已禁用的按钮。 -->
+      <p id="book-privacy"></p>
+      <!-- 不使用表单，避免参数出现在网址中。 -->
+      <div class="book-actions">
+        <button type="button" id="cancel-book" autofocus><span lang="en">Cancel</span><span lang="zh-CN">取消</span></button>
+        <button type="button" id="save-book"><span lang="en">Download .xlsx with IDs</span><span lang="zh-CN">确认下载原值表 .xlsx</span></button>
+      </div>
+    </dialog>
     <!-- 清晰的上下游入口，用户可继续用原有的 CSV 转文本工具或回传检查。 -->
     <section class="steps">
-      <div><h2><span lang="en">Keep IDs as text</span><span lang="zh-CN">还没导入？先把编号保成文本</span></h2>
+      <div><h2><span lang="en">Need to keep other columns too?</span><span lang="zh-CN">还有其他列要一起保留？</span></h2>
         <p><span lang="en">Create a separate Excel workbook with every column stored as text. Keep the original.</span><span lang="zh-CN">另存一份所有列均为文本的 Excel，原文件留着核对。金额和日期也会保留为文本。</span></p>
         <a id="save-text" href="https://weiwwwwww.github.io/id-sheet/#en" target="_blank" rel="noreferrer"><span lang="en">Convert a CSV or TSV →</span><span lang="zh-CN">把 CSV 或 TSV 转成文本表 →</span></a>
       </div>
@@ -291,6 +335,187 @@ footer { border-top: 1px solid var(--hair); padding: 22px 0 35px; gap: 12px; fon
 (() => {
   // 采用严格模式检查未声明变量。
   'use strict';
+// 在独立作用域使用项目自带的文本工作簿写入器。
+const workbook = (() => {
+// Minimal SpreadsheetML writer. All user data goes through inline strings.
+// Store-only ZIP output keeps this file usable offline and inspectable.
+const utf8 = new TextEncoder();
+const xmlDecl = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const mainNS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const pkgNS = 'http://schemas.openxmlformats.org/package/2006';
+const docNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+const table32 = Uint32Array.from({ length:256 }, (_,x) => {
+  for (let i=0;i<8;i++) x = x & 1 ? 0xedb88320 ^ (x >>> 1) : x >>> 1;
+  return x;
+});
+function crc32(bytes) {
+  let checksum = -1;
+  for (const ch of bytes) checksum = table32[(checksum ^ ch) & 255] ^ (checksum >>> 8);
+  return (checksum ^ -1) >>> 0;
+}
+function pack(files) {
+  const chunks = [], catalogue = [];
+  let pos = 0, length = 0;
+  for (const [entry, raw] of files) {
+    const name = utf8.encode(entry), body = utf8.encode(xmlDecl + raw);
+    const local = new Uint8Array(30), header = new Uint8Array(46);
+    const lv = new DataView(local.buffer), hv = new DataView(header.buffer);
+    lv.setUint32(0,0x04034b50,true);
+    lv.setUint16(4,20,true); lv.setUint16(6,0x800,true); lv.setUint16(12,0x5821,true);
+    lv.setUint32(14,crc32(body),true);
+    lv.setUint32(18,body.length,true); lv.setUint32(22,body.length,true); lv.setUint16(26,name.length,true);
+    hv.setUint32(0,0x02014b50,true); hv.setUint16(4,20,true);
+    header.set(local.subarray(4),6); hv.setUint32(42,pos,true);
+    chunks.push(local,name,body); catalogue.push(header,name);
+    pos += local.length + name.length + body.length;
+    length += header.length + name.length;
+  }
+  const final = new Uint8Array(22), last = new DataView(final.buffer);
+  last.setUint32(0,0x06054b50,true);
+  last.setUint16(8,files.length,true); last.setUint16(10,files.length,true);
+  last.setUint32(12,length,true); last.setUint32(16,pos,true);
+  return new Blob([...chunks,...catalogue,final],{ type:mime+'.sheet' });
+}
+function columnName(c) {
+  let code = '';
+  for (c++; c>0; c = Math.trunc((c-1)/26)) code = String.fromCharCode((c-1)%26+65) + code;
+  return code;
+}
+function escapeCell(value) {
+  if (typeof value !== 'string' || value.length > 32767 || /[\ufffe\uffff\ud800-\udfff]/u.test(value)) {
+    throw new RangeError('Invalid SpreadsheetML text');
+  }
+  // Escape literal Excel escape sequences before writing control characters.
+  return value.replace(/_(?=x[0-9a-fA-F]{4}_)/g,'_x005F_')
+    .replace(/[\x00-\x08\x0b-\x0d\x0e-\x1f]/g, c => '_x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0') + '_')
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+const styles = `<styleSheet xmlns="${mainNS}">
+<fonts count="2">
+  <font><sz val="11"/><color rgb="FF14233C"/><name val="Calibri"/></font>
+  <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+</fonts>
+<fills count="5">
+  <fill><patternFill patternType="none"/></fill>
+  <fill><patternFill patternType="gray125"/></fill>
+  <fill><patternFill patternType="solid"><fgColor rgb="FF243956"/><bgColor indexed="64"/></patternFill></fill>
+  <fill><patternFill patternType="solid"><fgColor rgb="FFEEF4FC"/><bgColor indexed="64"/></patternFill></fill>
+  <fill><patternFill patternType="solid"><fgColor rgb="FFFFE8BD"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="5">
+  <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+  ${[2,0,3,4].map((fill,i)=>'<xf numFmtId="49" fontId="'+(i?0:1)+'" fillId="'+fill+'" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1" wrapText="1"/></xf>').join('\n  ')}
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+function widthOf(s) {
+  let w = 0, max = 0;
+  for (const ch of s) {
+    if (ch === '\n') { max = Math.max(max,w); w = 0; }
+    else w += ch === '\t' ? 4 : ch.codePointAt(0) > 255 ? 2 : 1;
+    if (w >= 90) return 90;
+  }
+  return Math.max(max,w);
+}
+function sheetXML(rows, highlight) {
+  const n = rows[0].length;
+  const widths = rows[0].map((h,c) => {
+    let w = widthOf(h) + 6;
+    for (const row of rows.slice(1,301)) w = Math.max(w,widthOf(row[c])+4);
+    return Math.min(56,Math.max(15,w));
+  });
+  const bounds = 'A1:' + columnName(n-1) + rows.length;
+  const cols = widths.map((w,c)=>'<col min="'+(c+1)+'" max="'+(c+1)+'" width="'+w+'" customWidth="1"/>').join('');
+  const names = widths.map((_,c)=>columnName(c));
+  const data = rows.map((row,r) => {
+    if (row.length !== n) throw new RangeError('Unequal row lengths');
+    let height = r ? 22 : 28;
+    const cells = row.map((s,c) => {
+      const style = !r ? 1 : c===0 && highlight ? 4 : r%2 ? 2 : 3;
+      const lines = Math.max(Math.ceil(widthOf(s) / Math.max(1,widths[c]-3)), s.split('\n',6).length);
+      if (lines>1) height = Math.max(height,Math.min(120,lines*17+7));
+      return '<c r="'+names[c]+(r+1)+'" t="inlineStr" s="'+style+'"><is><t xml:space="preserve">'+escapeCell(s)+'</t></is></c>';
+    });
+    return '<row r="'+(r+1)+'" ht="'+height+'" customHeight="1">'+cells.join('')+'</row>';
+  });
+  return `<worksheet xmlns="${mainNS}">
+<dimension ref="${bounds}"/>
+<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="22"/><cols>${cols}</cols>
+<sheetData>${data.join('')}</sheetData>
+${rows.length>1?'<autoFilter ref="'+bounds+'"/>':''}
+</worksheet>`;
+}
+
+function rels(rows) {
+  return '<Relationships xmlns="'+pkgNS+'/relationships">'+rows.map(([type,path],i)=>
+    '<Relationship Id="rId'+(i+1)+'" Type="'+docNS+'/'+type+'" Target="'+path+'"/>').join('')+'</Relationships>';
+}
+function saveWorkbook(parts) {
+  let count = 0, units = 0;
+  for (const { rows } of parts) for (const row of rows) {
+    count += row.length;
+    for (const v of row) units += v.length;
+    if (count > 360000 || units > 26000000) throw new RangeError('outputLimit');
+  }
+  const locations = parts.map((_,i) => 'worksheets/sheet'+(i+1)+'.xml');
+  const attributes = parts.map(({name},i) => '<sheet name="'+name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>');
+  const tags = locations.map(f => '<Override PartName="/xl/'+f+'" ContentType="'+mime+'.worksheet+xml"/>');
+  return pack([
+    ['[Content_Types].xml',`<Types xmlns="${pkgNS}/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/>
+${tags.join('\n')}
+</Types>`],
+    ['_rels/.rels', rels([['officeDocument','xl/workbook.xml']])],
+    ['xl/workbook.xml',`<workbook xmlns="${mainNS}" xmlns:r="${docNS}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${attributes.join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', rels([...locations.map(s => ['worksheet',s]),['styles','styles.xml']])],
+    ['xl/styles.xml',styles],
+    ...parts.map((p,i)=>['xl/'+locations[i],sheetXML(p.rows,p.highlight)])
+  ]);
+}
+const outcomes = {
+  same: ['Matches','相同'], noKey:['Blank key','空白记录号'], duplicate:['Duplicate key','重复记录号'],
+  added:['Only in return','回传新增'], missing:['Missing on return','回传缺少'], emptyValue:['Blank ID','编号为空'],
+  numSource:['Same value, numeric in source','值相同，原表为数字或日期'],
+  numReturn:['Same value, numeric in return','值相同，回传为数字或日期'],
+  numBoth:['Same value, numeric on both sides','值相同，两边为数字或日期'],
+  spacing:['Whitespace changed','首尾空白变化'], scientific:['Scientific notation','科学计数法'],
+  zeroLost:['Leading zero lost','前导零丢失'], rounded:['Possible precision loss','疑似精度丢失'], changed:['Changed','其他变化']
+};
+function exceptions(report, zh = false) {
+  const rows = [zh ? ['结果','记录号','原表行','原编号','回传行','回传编号'] :
+    ['Finding','Key','Source row','Original ID','Return row','Returned ID']];
+  for (const { status, key, src, dst } of report.records) {
+    if (status === 'same') continue;
+    const add = (a,b) => rows.push([outcomes[status][zh ? 1 : 0],key,String(a?.row ?? ''),a?.value ?? '',String(b?.row ?? ''),b?.value ?? '']);
+    if (status === 'duplicate') {
+      // A duplicated key doesn't justify pairing unrelated records by their position.
+      for (const r of src) add(r,null);
+      for (const r of dst) add(null,r);
+    } else add(src[0],dst[0]);
+  }
+  return rows;
+}
+function workbook(input, { returned, report, zh = false } = {}) {
+  const original = { name: zh?'原表':'Source', rows:input.rows };
+  if (!returned && !report) return saveWorkbook([original]);
+  if (!returned || !report) throw new TypeError('Incomplete comparison');
+  return saveWorkbook([
+    { name:zh?'待核对':'Review', rows:exceptions(report,zh), highlight:true },
+    original,
+    { name:zh?'回传表':'Returned', rows:returned.rows }
+  ]);
+}
+
+// 只对单列转换开放写入入口。
+return workbook;
+})();
 // 页面和测试共用同一组限制，最长 64 位的纯数字标识足以覆盖常见订单、运单和商品编号。
 const bounds = Object.freeze({ rows: 50000, characters: 2000000, digits: 64 });
 
@@ -307,8 +532,8 @@ function project(value) {
   return { converted, leading, tail: converted !== digits, long: digits.length > 15 };
 }
 
-// 按物理行编号，先归类每一项，再找出由不同原值组成同一结果的组，保留输入顺序。
-function analyze(input) {
+// 检查和另存 Excel 从同一个入口分行，保留中间空行，防止导出的编号和核对位置错位。
+function splitColumn(input) {
   // 数量超限时整批拒绝，不用截断后的部分数据提供误导性结论。
   if (typeof input !== 'string' || input.length > bounds.characters) throw new RangeError('characters');
   // 兼容常见换行格式和导出文本最前面的 BOM，空行计入行号，但不参与配对。
@@ -321,17 +546,24 @@ function analyze(input) {
   if (lines.length > bounds.rows) throw new RangeError('rows');
   // 出现制表符时要求只选一列，避免整张表都被当成不支持的混合字符串。
   if (text.includes('\t')) throw new RangeError('columns');
+  return lines;
+}
 
+// 按物理行编号，先归类每一项，再找出由不同原值组成同一结果的组，保留输入顺序。
+function analyze(input) {
+  // 每次仅拆分待检查的这一列，不从上一批的模拟结果还原数据。
+  const lines = splitColumn(input);
   // 两张映射表分别统计完全相同的原文与按模拟结果产生的分组，防止混淆两种重复。
   const frequency = new Map();
   const buckets = new Map();
   const entries = [];
   const stats = { lines: lines.length, blanks: 0, skipped: 0, numeric: 0, changed: 0,
     groups: 0, collisions: 0, duplicates: 0, long: 0, leading: 0, tail: 0 };
-  // 空行和不支持的内容仍然保留原始位置，不把非数字内容写入结果及报告。
+  // 空行和不支持的内容保留原始位置，结果及脱敏行号表均不回显非数字原文。
   for (let i = 0; i < lines.length; i += 1) {
     // 用表格中的自然行号，首行编号为 1。
     const raw = lines[i];
+    // 空字符串不参加数值碰撞计算，但需要计入物理行和工作簿行数。
     if (!raw) {
       // 空行不表示编号 0。
       stats.blanks += 1;
@@ -339,6 +571,7 @@ function analyze(input) {
     }
     // 无法建模时只保存行号，避免公式或特殊文本进入导出的核对单。
     const projected = project(raw);
+    // 超过模型范围的内容只标记位置，由使用者决定是否需要核实。
     if (projected === null) {
       // 同时记录一条可操作的“手动核对”提示。
       entries.push({ row: i + 1, skipped: true });
@@ -356,6 +589,7 @@ function analyze(input) {
     frequency.set(raw, (frequency.get(raw) || 0) + 1);
     // 给每个预计结果存下第一条原文及成员。再次看到不同原文时，才确认存在合并风险。
     let bucket = buckets.get(item.converted);
+    // 首次遇到该模拟值时才创建分组容器，后续项目共享同一组号。
     if (!bucket) {
       // 按首次出现顺序保存，便于把报告与原表对齐。
       bucket = { first: raw, different: false, rows: [] };
@@ -368,6 +602,7 @@ function analyze(input) {
 
   // 不能只标出被改写的行。原样不变却与别人的编号相同的那一行同样需要核对。
   const groups = [];
+  // 逐个比对预测值相同的行，只有包含不同原值才属于新碰撞。
   for (const bucket of buckets.values()) {
     // 相同原文的重复记录单独统计，不能伪报为导入造成的碰撞。
     if (!bucket.different) continue;
@@ -410,12 +645,40 @@ function makeReport(analysis, zh) {
   return '\uFEFF' + report.join('\r\n') + '\r\n';
 }
 
+// 与页面检查共用分行规则；写入时复用项目已有的离线 Excel 文本单元格实现。
+
+// 一列数据按粘贴顺序写入 A 列。A1 是表头，粘贴行号加一就是输出工作表行号。
+function makeTextColumn(input, zh = false) {
+  // 绝不使用预测值、筛选结果或分页数据，所有条目均从当前原始文本取得。
+  const lines = splitColumn(input);
+  // 全为空行时不生成空表，保留空格的行为与页面的原始检查一致。
+  if (!lines.some(Boolean)) throw new RangeError('empty');
+  // 表头单独占用首行，避免第一条记录被误认作列名。
+  const rows = [[zh ? '原始编号' : 'Original ID']];
+  // 按 Excel 单元格上限完整验证后再生成文件，拒绝截断或自动跳过任何一行。
+  for (const [index, value] of lines.entries()) {
+    // 用固定的错误类型和物理行号定位问题，不将用户输入写入诊断。
+    if (value.length > 32767 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\ud800-\udfff]/u.test(value)) {
+      const error = new RangeError(value.length > 32767 ? 'cellLength' : 'cellText');
+      error.row = index + 1;
+      throw error;
+    }
+    // 即使是空行、公式形状的文字、长编号或未参加模拟的货号，也原样作为字符串写入。
+    rows.push([value]);
+  }
+  // 工作簿只包含这张原表，不写模拟数字、计算公式、外部连接或隐藏工作表。
+  return workbook({ rows }, { zh });
+}
+
 // 浏览器模板和 Node 测试引用同一个纯函数模块，构建器会移除本地导入行并把模块内联到单个文件。
 
 // 示例有两组不同编号、一组原有重复和一个待人工核对的货号，全是演示用文本。
 const sample = '000421\n421\n908117205443691957\n908117205443691214\n775021\n775021\nWH-07A';
+// 只按固定页面标识定位控件，不使用输入构造选择器。
 const el = id => document.getElementById(id);
 const input = el('source-text');
+const book = el('confirm-book');
+// 结果表每页最多十二行。下载以全部物理行为准，不采用当前分页。
 const size = 12;
 let zh = document.documentElement.lang === 'zh-CN';
 let data = null;
@@ -423,6 +686,8 @@ let mode = 'pairs';
 let cursor = 0;
 let failure = '';
 let demo = true;
+// 只在本次确认操作中保留对当前检查结果的引用，防止跨批次重复下载。
+let pendingBook = null;
 
 // 本机切换语言，不导航或改写 URL，以免把用户内容带到另一页。
 function tr(en, cn) {
@@ -455,10 +720,17 @@ function numbers() {
 // 选择隐藏编号后，输入框和结果中的原文及模拟值会一并隐藏，保护屏幕共享场景。
 function privacy() {
   // 隐藏后原文只保留在本页内存，清空时再彻底丢弃。
-  const masked = el('mask').checked && Boolean(data?.review.length);
+  const masked = el('mask').checked && Boolean(data);
   input.hidden = masked;
   el('gutter').hidden = masked;
   el('covered').hidden = !masked;
+  // 只允许未遮挡、已检查且未修改的整列进入含原值工作簿的确认步骤。
+  el('keep').disabled = !data || masked || input.value !== data.inputText;
+  el('keep-note').textContent = masked
+    ? tr('Unhide IDs to save originals.', '隐藏编号时不能下载原值表。')
+    : tr('Text cells · Includes original IDs', '按文本保存，文件含原值');
+  // 遮住编号立即撤销旧的下载确认。
+  if (masked) cancelBook();
 }
 
 // 用准确的错误建议代替部分结果，避免用户误以为超限部分检查完毕。
@@ -502,6 +774,7 @@ function showDigits(cell, item, original) {
   const value = original ? item.raw : item.converted;
   const from = original ? item.raw.length - item.converted.length : 0;
   const cut = item.tail ? from + 15 : value.length;
+  // 有消失的前导零时，把这部分从其他数字中单独标出。
   if (from > 0) {
     // 仅原表列需要显示将消失的零。
     const mark = document.createElement('mark');
@@ -510,6 +783,7 @@ function showDigits(cell, item, original) {
   }
   // 这部分数字在模型中保持不变。
   cell.append(document.createTextNode(value.slice(from, cut)));
+  // 仅突出显示确实会发生改变的尾数。
   if (cut < value.length) {
     // 模拟值与原文在同一段上标亮，方便对位比较。
     const mark = document.createElement('mark');
@@ -528,6 +802,7 @@ function renderRows() {
   // 选择按组查看或按物理行查看，切换条件不会影响完整 CSV。
   const source = mode === 'pairs' ? data.pairs : data.review;
   const end = Math.min(cursor + size, source.length);
+  // 仅创建当前页节点，避免五万行同时渲染导致浏览器卡顿。
   for (const item of source.slice(cursor, end)) {
     // 每个项目独立建行，不复用上一页上的文本。
     const row = rows.insertRow();
@@ -564,7 +839,9 @@ function summary() {
   el('example').disabled = !demo && !!input.value;
   el('example').textContent = demo ? tr('Use my IDs', '改用我的编号') : tr('Load sample', '加载示例');
   el('clear').disabled = !input.value && !failure;
-  el('report').hidden = !data?.review.length;
+  // 无需复核的编号也可以按文本保存，此时不提供空行号报告。
+  el('controls').hidden = el('retain').hidden = !data;
+  document.querySelector('.tabs').hidden = el('report').hidden = !data?.review.length;
   el('download').disabled = !data?.review.length;
   el('status').hidden = !failure;
   el('status').textContent = failure ? explainError(failure) : '';
@@ -613,6 +890,9 @@ function summary() {
 
 // 每当输入变化或切换数据源，清理旧报告、当前页码和错误信息。
 function resetResult() {
+  // 输入变动后取消上一批次的确认，移除不适用的导出提示。
+  cancelBook();
+  bookError('');
   // 清除当前页面的历史引用，空白粘贴不保留旧报告。
   data = null;
   failure = '';
@@ -623,16 +903,20 @@ function resetResult() {
 }
 
 // 只在用户主动检查或切入虚构示例时运行耗时操作，降低大批量粘贴的输入延时。
-function run() {
+function run(masked = false) {
   // 先去掉旧报告，错误时不会出现旧数据仍能下载的情况。
   resetResult();
+  // 超长、空白或多列输入只展示说明，不保留一份部分成功的检查结果。
   try {
     // 检查全部输入，展开分组仅做一次，分页时只取一小段。
     const result = analyze(input.value);
     // 无非空行时终止，不显示误导性的“零风险”。
     if (!result.entries.length) throw new RangeError('empty');
-    data = { ...result, pairs: result.groups.flat() };
+    // 保留本次检查对应的输入，以便导出前核对是否已被替换。
+    data = { ...result, pairs: result.groups.flat(), inputText: input.value };
     mode = data.pairs.length ? 'pairs' : 'review';
+    // 绘制任何表格之前就恢复隐藏模式，复核时不创建未遮盖的中间结果。
+    el('mask').checked = masked;
   } catch (err) {
     // 报错只显示固定提示，不回显输入。
     failure = err instanceof RangeError ? err.message : 'unexpected';
@@ -659,20 +943,100 @@ function wipe() {
   summary();
 }
 
-// 点击下载后才生成 CSV 文件，仅包含全部需核对行在本次粘贴中的位置与固定标记。
-function exportRows() {
-  // 没有有效结果时，即使代码触发按钮事件也不导出。
-  if (!data?.review.length) return;
-  const file = new Blob([makeReport(data, zh)], { type: 'text/csv;charset=utf-8' });
+// 两种下载共用本机临时链接，固定文件名不含输入数据。
+function saveBlob(file, name) {
+  // 仅在用户选择下载后才创建临时链接，不使用外部存储。
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'id-sheet-review-rows.csv';
+  a.download = name;
   document.body.append(a);
   a.click();
   a.remove();
   // 给浏览器足够时间读取刚生成的内容，然后释放内存链接。
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// 行号报告只写入全部需核对行的位置与固定标记，允许在隐藏模式下使用。
+function exportRows() {
+  // 没有有效结果时，即使代码触发按钮事件也不导出。
+  if (!data?.review.length || input.value !== data.inputText) return;
+  // 无原值报告使用单独的文件名，避免和个人工作簿混淆。
+  saveBlob(new Blob([makeReport(data, zh)], { type: 'text/csv;charset=utf-8' }), 'id-sheet-review-rows.csv');
+}
+
+// 工作簿错误只展示固定的处理方法和必要的物理行号。
+function bookError(message) {
+  // 每次更新都清掉上一条提示，避免残留在下一份报告中。
+  el('keep-error').textContent = message;
+  el('keep-error').hidden = !message;
+}
+
+// 清掉本次确认并关闭弹窗，不生成文件。原生取消和清空也经过这里。
+function cancelBook() {
+  // 无论对话框是否仍在屏幕上，都使旧确认失效。
+  pendingBook = null;
+  el('book-summary').textContent = '';
+  // 兼容不支持原生对话框的旧浏览器。
+  if (book.open) book.close();
+}
+
+// 必须在两次明确操作之间保持原始文本、检查结果和隐私开关一致。
+function canSave() {
+  // 发生任何变化就要求重新检查或重新选择。
+  return Boolean(data) && !el('mask').checked && input.value === data.inputText;
+}
+
+// 第一次点击仅展示范围和隐私说明，不写入文件，也不在弹窗中显示编号。
+function askBook() {
+  // 保护已经过期的结果及重复点击。
+  if (!canSave() || book.open) return;
+  // 浏览器不支持可靠的确认时停止导出，不能自动跳过这一步。
+  if (typeof book.showModal !== 'function') {
+    // 引导使用支持弹窗的浏览器。
+    bookError(tr('Use a current browser to confirm your download.', '请使用新版浏览器确认下载。'));
+    return;
+  }
+  // 原样保存整列，未模拟行、空白行、原有重复都不删减。
+  bookError('');
+  const s = data.stats;
+  const origin = demo ? tr('Sample', '虚构示例') : tr('Your column', '自填数据');
+  el('book-summary').textContent = tr(
+    origin + ' · ' + s.lines + (s.lines === 1 ? ' row' : ' rows') + ' including ' + s.blanks + ' blank and ' + s.skipped + ' unmodeled. A1 is the heading. A2 onward holds the original text in order, without simulated numbers.',
+    origin + '共 ' + s.lines + ' 行，含 ' + s.blanks + ' 行空白、' + s.skipped + ' 行未模拟内容。A1 为表头，从 A2 起按原顺序保存文本，不写入模拟数值。');
+  // 有需核对行时才介绍无原值的报告，普通表格只强调妥善保管。
+  el('book-privacy').textContent = data.review.length
+    ? tr('Keep this file private. To share just the flagged rows, cancel and choose Row report.', '这份文件含原值，请妥善保管。只想分享需核对的行？取消后点「导出行号」。')
+    : tr('Keep this file private. It includes your entire original column. There are no flagged rows for a row report.', '这份文件含整列原值，请妥善保管。本次没有需核对的行，因此不另生成行号表。');
+  // 确认时只接受当前批次，取消或重新检查会清除引用。
+  pendingBook = data;
+  book.showModal();
+}
+
+// 只有第二次明确点击确认才生成 Excel，所有错误都禁止部分保存。
+function confirmBook() {
+  // 先消费本次确认，即使连续触发事件也至多生成一份文件。
+  const accepted = book.open && pendingBook === data && canSave();
+  cancelBook();
+  // 拒绝没有打开对话框、已经取消、已遮挡或输入过期的操作。
+  if (!accepted) return;
+  // 写入器会检查每个单元格，失败时保留用户的输入以便修正。
+  try {
+    // 始终取检查过的原文，不从界面、页码或模拟值重建数据。
+    saveBlob(makeTextColumn(data.inputText, zh), 'id-sheet-original-ids.xlsx');
+  } catch (error) {
+    // 对单元格长度和字符限制给出不同的说明，全程只输出原文行号。
+    if (error.message === 'cellLength') {
+      // 不自动删掉超长行上的内容。
+      bookError(tr('Row ' + error.row + ' exceeds 32,767 text units. No file saved.', '第 ' + error.row + ' 行超过 32,767 个 UTF-16 单元，未保存文件。'));
+    } else if (error.message === 'cellText') {
+      // 非法控制字符需要使用者返回输入核实。
+      bookError(tr('Row ' + error.row + ' contains unsupported characters. No file saved.', '第 ' + error.row + ' 行含工作簿不支持的字符，未保存文件。'));
+    } else {
+      // 其他错误不打印原始异常，避免意外显示编号。
+      bookError(tr('Could not prepare the workbook. Check the original column and try again.', '工作簿未能生成。请检查原始列后重试。'));
+    }
+  }
 }
 
 // 首次粘贴直接替换示例，不读取系统剪贴板，用户在自己的数据上粘贴时保留浏览器原本的选择行为。
@@ -694,15 +1058,8 @@ input.addEventListener('scroll', () => {
 });
 // 检查完成后在窄屏滚动到结果区域，宽屏保持原位置。
 el('check').addEventListener('click', () => {
-  // 先重新计算，再同步结果位置。
-  const masked = el('mask').checked;
-  run();
-  // 用户已开启隐藏时继续遮住输入，防止屏幕共享时暴露原值。
-  if (masked && data?.review.length) {
-    // 复核同一批数据时维持用户选择的隐藏模式。
-    el('mask').checked = true;
-    summary();
-  }
+  // 保留用户已开启的隐藏模式，复查过程中不把原文短暂写入结果表。
+  run(el('mask').checked);
   // 两栏并排时不改变阅读位置，只在上下排列的屏幕上定位结果。
   if (window.matchMedia('(max-width: 890px)').matches) el('result').scrollIntoView({ block: 'start' });
 });
@@ -726,6 +1083,9 @@ el('clear').addEventListener('click', () => {
 });
 // 切换语言只重绘本机文案，保留当前页码、筛选与掩码。
 el('language').addEventListener('click', () => {
+  // 改变语言需要用户重新阅读文件范围，撤销之前的确认。
+  cancelBook();
+  bookError('');
   // 重绘标题和当前结果，不刷新或发起请求。
   zh = !zh;
   language();
@@ -752,13 +1112,18 @@ for (const [id, step] of [['prev', -size], ['next', size]]) {
     renderRows();
   });
 }
-// 隐藏开关只改变可见内容，报告始终不含原始编号。
+// 隐藏开关也会禁止工作簿导出，行号表始终不含原始编号。
 el('mask').addEventListener('change', () => {
   // 同时隐藏输入区和当前结果中的编号。
   privacy();
   renderRows();
 });
-// 注册用户主动导出和离开页时清空的处理逻辑。
+// 原始工作簿独立确认，按 Esc 与取消按钮都会使本次请求失效。
+el('keep').addEventListener('click', askBook);
+el('cancel-book').addEventListener('click', cancelBook);
+book.addEventListener('cancel', cancelBook);
+el('save-book').addEventListener('click', confirmBook);
+// 注册用户主动导出行号和离开页时清空的处理逻辑。
 el('download').addEventListener('click', exportRows);
 window.addEventListener('pagehide', wipe);
 // 页面首次载入使用内置示例，不读取浏览器历史、其他页面或外部接口。
